@@ -1,30 +1,24 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, css, js] = await Promise.all([
+const [html, css, js, pkg, vite] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
   readFile(new URL('../style.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/main.js', import.meta.url), 'utf8'),
+  readFile(new URL('../package.json', import.meta.url), 'utf8'),
+  readFile(new URL('../vite.config.js', import.meta.url), 'utf8'),
 ]);
 
-const idPattern = /document\.querySelector\('#([A-Za-z0-9_-]+)'\)/g;
-const referencedIds = [...js.matchAll(idPattern)].map((match) => match[1]);
+const referencedIds = [...js.matchAll(/document\.querySelector\('#([A-Za-z0-9_-]+)'\)/g)].map((match) => match[1]);
 for (const id of referencedIds) {
-  assert.ok(
-    html.includes('id="' + id + '"') || html.includes("id='" + id + "'"),
-    'Missing HTML element #' + id
-  );
+  assert.ok(html.includes('id="' + id + '"') || html.includes("id='" + id + "'"), 'Missing HTML element #' + id);
 }
 
-const importMapTag = '<script type="importmap">';
-const importMapStart = html.indexOf(importMapTag);
-assert.ok(importMapStart >= 0, 'Missing Three.js import map');
-const jsonStart = importMapStart + importMapTag.length;
-const jsonEnd = html.indexOf('</script>', jsonStart);
-assert.ok(jsonEnd > jsonStart, 'Import map script is not closed');
-const importMap = JSON.parse(html.slice(jsonStart, jsonEnd));
-assert.ok(importMap.imports && importMap.imports.three, 'Three.js import alias is missing');
-assert.ok(importMap.imports && importMap.imports['three/addons/'], 'Three.js addons alias is missing');
+const packageData = JSON.parse(pkg);
+assert.equal(packageData.dependencies.three, '0.180.0', 'Three.js runtime must be bundled locally');
+assert.ok(packageData.devDependencies.vite, 'Vite build dependency is missing');
+assert.ok(html.includes('src="./src/main.js"'), 'HTML entry point is missing');
+assert.ok(vite.includes("base: './'"), 'Vite base path must support subpaths and app assets');
 
 for (const token of [
   'class InfiniteWorld',
@@ -37,10 +31,9 @@ for (const token of [
   'findSpawnPoint',
   'class ShadowPlayer',
   'Rebase existing chunk groups',
-]) {
-  assert.ok(js.includes(token), 'Missing expected map feature: ' + token);
-}
+]) assert.ok(js.includes(token), 'Missing expected map feature: ' + token);
+
 assert.ok(css.includes('.joystick'), 'Touch joystick styles are missing');
 assert.ok(css.includes('@media'), 'Responsive layout rules are missing');
-
-console.log('RIFT HUNTER source validation passed: ' + referencedIds.length + ' HTML bindings, import map, infinite chunks, instancing, and spawn-zone API.');
+assert.ok(html.includes('maximum-scale=1'), 'Touch viewport scaling should remain disabled');
+console.log('RIFT HUNTER validation passed: ' + referencedIds.length + ' HTML bindings, local Three.js bundle, infinite chunks, touch controls, and spawn-zone API.');
