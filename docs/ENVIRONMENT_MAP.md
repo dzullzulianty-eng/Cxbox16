@@ -2,77 +2,94 @@
 
 ## 1. Prinsip dunia
 
-Map tidak menggunakan ukuran dunia tetap. Dunia dibagi menjadi chunk persegi berukuran **32 × 32 unit**. Hanya chunk yang berada dekat pemain yang dibuat di memori.
+Map tidak memiliki ukuran tetap. Dunia dibagi menjadi chunk persegi 32 × 32 unit. Hanya chunk di sekitar pemain yang disimpan dalam memori.
 
-Konfigurasi awal:
-- Radius streaming: 2 chunk dari chunk pemain.
-- Area aktif: 5 × 5 = 25 chunk.
-- Koordinat dunia: X/Z tanpa batas praktis untuk gameplay normal.
-- Penempatan dekorasi: deterministic berdasarkan koordinat chunk.
-- Koordinat render: floating origin agar objek tetap dekat kamera.
+Profil mobile portrait saat ini:
+- Radius streaming: 1 chunk dari chunk pemain.
+- Area aktif: 3 × 3 = 9 chunk.
+- Koordinat dunia: X/Z terus bertambah selama sesi berjalan.
+- Penempatan dekorasi: deterministik berdasarkan koordinat chunk.
+- Floating origin: chunk aktif digeser relatif terhadap pemain agar posisi render tetap dekat kamera.
 
 ## 2. Streaming chunk
 
 Ketika pemain melewati batas chunk:
-1. Tentukan koordinat chunk pemain menggunakan `Math.floor`.
+1. Hitung chunk pemain menggunakan `Math.floor`.
 2. Hitung origin render baru.
 3. Geser group chunk yang masih aktif ke posisi relatif yang baru.
-4. Buat chunk yang masuk ke area 5 × 5.
-5. Hapus chunk yang sudah keluar dari area aktif dan lepaskan resource marker lokalnya.
+4. Buat hanya chunk baru yang masuk ke area 3 × 3.
+5. Lepas chunk yang keluar dari area aktif.
 
-Chunk tidak dibuat ulang seluruhnya setiap kali pemain melewati satu batas. Ini mengurangi lonjakan kerja CPU dan menjaga dekorasi tetap konsisten.
+Sistem tidak membangun ulang semua chunk ketika pemain bergerak. Ini mengurangi lonjakan kerja CPU dan menjaga dekorasi stabil.
 
-## 3. Lantai dan tekstur rumput
+## 3. Lantai dan rumput
 
-Lantai memakai `PlaneGeometry` dan `CanvasTexture` prosedural 1024 × 1024. Tekstur berisi:
-- variasi warna hijau,
-- bercak terang dan gelap,
-- butir kecil permukaan tanah,
-- guratan helai rumput,
-- pengulangan tekstur yang seamless.
+Lantai memakai `PlaneGeometry` dan `CanvasTexture` prosedural 1024 × 1024:
+- variasi warna hijau;
+- bercak terang dan gelap;
+- butir permukaan tanah;
+- guratan helai rumput;
+- pengulangan tekstur seamless.
 
-Tekstur dipakai oleh material roughness tinggi untuk mengurangi kilau yang tidak alami.
+Rumpun rumput 3D dibuat dari geometri bilah melengkung dan digambar menggunakan `InstancedMesh`.
 
-## 4. Dekorasi per chunk
+## 4. Dekorasi per chunk — profil mobile
 
-Jumlah awal tiap chunk:
-- 190 rumpun rumput 3D, masing-masing berupa 6 bilah melengkung;
-- 8 batu sedang/besar;
-- 19 kerikil;
-- 7 semak low-poly yang tersusun dari beberapa lobus;
-- 9 bunga kecil sebagai aksen.
+| Elemen | Jumlah per chunk |
+|---|---:|
+| Rumpun rumput | 112 |
+| Batu | 5 |
+| Kerikil | 12 |
+| Semak | 4 |
+| Bunga | 5 |
 
-Objek berulang memakai `THREE.InstancedMesh` agar draw call lebih hemat. Nilai posisi, rotasi, ukuran, dan warna dihasilkan dari seed chunk.
+Pengurangan kepadatan objek dibuat untuk menjaga kestabilan pada Android. Model tetap mempertahankan variasi bentuk, ukuran, rotasi, dan warna.
 
 ## 5. Zona spawn Slime
 
-Chunk selain titik awal berpeluang memiliki satu zona spawn. Zona awal:
-- **Verdant** — Green / Yellow; maksimum 5 Slime; respawn 7–11 detik.
-- **Toxic** — Purple / Red; maksimum 4 Slime; respawn 9–13 detik.
-- **Charged** — Blue / Electric; maksimum 4 Slime; respawn 8–12 detik.
+Chunk selain area awal berpeluang memiliki satu zona spawn:
+- **Verdant** — Green / Yellow; maksimum 5 Slime.
+- **Toxic** — Purple / Red; maksimum 4 Slime.
+- **Charged** — Blue / Electric; maksimum 4 Slime.
 
-Zona mempunyai radius, penanda lantai transparan, cincin, dan tiga kristal. Dekorasi alami dihindarkan dari ruang kosong di sekitar pusat zona.
+Zona memiliki radius, penanda lantai, cincin, dan tiga kristal. Dekorasi alami dihindarkan dari ruang kosong di dekat pusat zona.
 
-`getActiveSpawnZones()` memberi data zona yang sedang aktif beserta koordinat dunia dan ID stabil. `findSpawnPoint()` membantu memilih posisi di dalam zona.
+API data:
+- `getActiveSpawnZones()` memberi data zona aktif dengan ID stabil dan koordinat dunia.
+- `findSpawnPoint()` memilih posisi kandidat di dalam zona.
 
-**Catatan:** zona spawn saat ini adalah fondasi data dan visual. AI Slime, collision, HP, dan respawn aktual belum menjadi bagian tahap map ini.
+Zona spawn saat ini adalah fondasi data dan visual. AI Slime, collision, HP, dan respawn aktual belum menjadi bagian build ini.
 
-## 6. Kontrol dan kamera
+## 6. Karakter bayangan
 
-- Kamera orthographic top-down dengan sedikit elevasi.
-- Keyboard: WASD atau tombol panah.
-- Android: joystick sentuh kiri.
-- Zoom: scroll mouse/trackpad.
-- Tombol Zona: tampil/sembunyikan visual spawn.
-- Tombol Tengah: kembalikan pemain ke koordinat awal.
+Karakter dibuat prosedural tanpa model unduhan:
+- kepala bertudung dan pelat wajah gelap;
+- dua mata cyan bercahaya;
+- torso dan pelindung dada;
+- emblem dan aksen sabuk;
+- jubah yang mengalir di belakang tubuh;
+- lengan, tangan, dua kaki dan sepatu;
+- animasi lengan dan kaki berlawanan ketika berjalan;
+- gerakan idle ringan dan bayangan kontak sederhana.
 
-## 7. Performa dan kualitas
+Arah karakter dirancang khusus untuk kamera top-down: kepala berada di sisi depan, kaki di belakang, lengan melebar ke kiri dan kanan.
 
-- Pixel ratio dibatasi sampai 1.5.
-- Shadow map 1024 × 1024.
-- Texture anisotropy dibatasi sampai 8.
-- Maksimum 25 chunk berada aktif sekaligus.
-- Instancing digunakan untuk objek lingkungan berulang.
-- Three.js 0.180.0 dimuat melalui CDN import map, jadi koneksi internet diperlukan ketika halaman dibuka.
+## 7. Performa Android
 
-Angka objek, jarak kamera, pencahayaan, dan jumlah chunk merupakan nilai awal dan perlu diprofilkan pada perangkat Android sasaran.
+- 9 chunk aktif, bukan 25.
+- Objek lingkungan berulang memakai instancing.
+- Real-time shadow maps dimatikan.
+- Bayangan pemain memakai lingkaran transparan sederhana.
+- Antialiasing WebGL dimatikan untuk mengurangi beban GPU.
+- Pixel ratio perangkat sentuh dibatasi sampai 1.15.
+- WebView tidak menggunakan offscreen pre-raster.
+- Three.js dibundel dalam APK agar runtime tidak diunduh dari CDN.
+
+## 8. Kamera dan kontrol
+
+- Kamera orthographic top-down dengan elevasi ringan.
+- Android: orientasi portrait terkunci.
+- Joystick kiri: gerak analog.
+- ZONA: tampil/sembunyikan penanda spawn.
+- TENGAH: reset karakter ke koordinat (0,0).
+- Preview desktop: WASD / tombol panah dan scroll untuk zoom.
