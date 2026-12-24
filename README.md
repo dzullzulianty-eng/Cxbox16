@@ -18,40 +18,40 @@ Fondasi game survival top-down dengan karakter bayangan dan dunia rumput tanpa b
 
 Requires Node.js 22+:
 
-\`\`\`bash
+```bash
 npm install
 npm run check
 npm run dev
-\`\`\`
+```
 
 Production web bundle:
 
-\`\`\`bash
+```bash
 npm run build
-\`\`\`
+```
 
 ## Build Android APK locally
 
 Requirements: JDK 17, Android SDK platform 35, Gradle 8.9.
 
-\`\`\`bash
+```bash
 npm install
 npm run check
 npm run build
 mkdir -p app/src/main/assets/www
 cp -R dist/. app/src/main/assets/www/
 gradle --no-daemon :app:assembleDebug
-\`\`\`
+```
 
-APK: \`app/build/outputs/apk/debug/app-debug.apk\`.
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Package ID: \`com.rifthunter.survival.debug\`.
+Package ID: `com.rifthunter.survival.debug`.
 
 ## Automatic APK from GitHub
 
 Workflow: **Build RIFT HUNTER Android Portrait Test APK**.
 
-Artifact name: \`RIFT-HUNTER-Android-Portrait-Debug\`.
+Artifact name: `RIFT-HUNTER-Android-Portrait-Debug`.
 
 Open the latest successful build in [GitHub Actions](../../actions/workflows/android-debug.yml), then download its artifact ZIP and extract the APK.
 
