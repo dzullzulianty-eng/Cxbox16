@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "RIFT HUNTER infinite grass map test app for Android landscape.",
+  "description": "RIFT HUNTER top-down aircraft survival test app for Android portrait.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "check": "node --check src/main.js && node scripts/validate-source.mjs",

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const [html, css, js, pkg, vite, manifest] = await Promise.all([
+const [html, css, js, pkg, vite, manifest, planeAsset] = await Promise.all([
   readFile(new URL('../index.html', import.meta.url), 'utf8'),
   readFile(new URL('../style.css', import.meta.url), 'utf8'),
   readFile(new URL('../src/main.js', import.meta.url), 'utf8'),
   readFile(new URL('../package.json', import.meta.url), 'utf8'),
   readFile(new URL('../vite.config.js', import.meta.url), 'utf8'),
   readFile(new URL('../app/src/main/AndroidManifest.xml', import.meta.url), 'utf8'),
+  readFile(new URL('../public/assets/plane-player.webp', import.meta.url)),
 ]);
 
 const referencedIds = [...js.matchAll(/document\.querySelector\('#([A-Za-z0-9_-]+)'\)/g)].map((match) => match[1]);
@@ -31,10 +32,10 @@ for (const token of [
   'allowedSlimeTypes',
   'getActiveSpawnZones',
   'findSpawnPoint',
-  'class ShadowPlayer',
-  'this.armPivots',
-  'this.legPivots',
-  '// Hood, face mask',
+  'class AircraftPlayer',
+  "new THREE.TextureLoader().load('./assets/plane-player.webp')",
+  'new THREE.PlaneGeometry(2.55, 3.13)',
+  'angleDifference',
   'renderer.shadowMap.enabled = false',
 ]) assert.ok(js.includes(token), 'Missing expected map/character feature: ' + token);
 
@@ -42,4 +43,9 @@ assert.ok(css.includes('.joystick'), 'Touch joystick styles are missing');
 assert.ok(css.includes('orientation: portrait'), 'Portrait HUD layout is missing');
 assert.ok(html.includes('maximum-scale=1'), 'Touch viewport scaling should remain disabled');
 
-console.log('RIFT HUNTER validation passed: ' + referencedIds.length + ' HTML bindings, portrait Android lock, optimized 3x3 chunks, mobile shadows disabled, and articulated shadow character.');
+assert.equal(planeAsset.toString('ascii', 0, 4), 'RIFF', 'Aircraft asset must be a WebP image');
+assert.equal(planeAsset.toString('ascii', 8, 12), 'WEBP', 'Aircraft asset WebP signature is invalid');
+assert.ok(planeAsset.length > 5000, 'Aircraft image asset is unexpectedly small');
+assert.ok(!js.includes('class ShadowPlayer'), 'Legacy humanoid player must be removed');
+
+console.log('RIFT HUNTER validation passed: ' + referencedIds.length + ' HTML bindings, portrait Android lock, optimized 3x3 chunks, and detailed local 2D aircraft asset.');

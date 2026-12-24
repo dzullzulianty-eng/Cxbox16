@@ -390,124 +390,83 @@ class InfiniteWorld {
   }
 }
 
-class ShadowPlayer {
+class AircraftPlayer {
   constructor(scene) {
-    this.worldX = 0; this.worldZ = 0; this.walkTime = 0;
-    this.walkBlend = 0; this.idlePhase = 0;
+    this.worldX = 0;
+    this.worldZ = 0;
+    this.heading = 0;
+    this.idlePhase = 0;
     this.group = new THREE.Group();
-    this.group.scale.setScalar(1.12);
     scene.add(this.group);
-    this.resources = { geometries: new Set(), materials: new Set() };
+    this.resources = { geometries: new Set(), materials: new Set(), textures: new Set() };
 
-    const mat = (options) => {
-      const value = new THREE.MeshStandardMaterial(options);
-      this.resources.materials.add(value); return value;
-    };
-    const geo = (value) => { this.resources.geometries.add(value); return value; };
-    const part = (parent, shape, material, position, scale = [1,1,1], rotation = [0,0,0]) => {
-      const mesh = new THREE.Mesh(geo(shape), material);
-      mesh.position.set(...position); mesh.scale.set(...scale); mesh.rotation.set(...rotation);
-      mesh.castShadow = false; mesh.receiveShadow = false; parent.add(mesh); return mesh;
-    };
-
+    const shadowGeometry = new THREE.CircleGeometry(0.84, 24);
     const shadowMaterial = new THREE.MeshBasicMaterial({
-      color: 0x142219, transparent: true, opacity: 0.34, depthWrite: false,
+      color: 0x10233a, transparent: true, opacity: 0.2, depthWrite: false,
     });
+    this.resources.geometries.add(shadowGeometry);
     this.resources.materials.add(shadowMaterial);
-    this.contactShadow = new THREE.Mesh(geo(new THREE.CircleGeometry(0.78, 24)), shadowMaterial);
+    this.contactShadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
     this.contactShadow.rotation.x = -Math.PI / 2;
-    this.contactShadow.position.y = 0.012;
-    this.contactShadow.scale.set(1.05, 1.35, 1);
+    this.contactShadow.position.y = 0.018;
+    this.contactShadow.scale.set(0.9, 1.25, 1);
     this.group.add(this.contactShadow);
 
-    const body = mat({ color: 0x101918, roughness: 0.96, emissive: 0x071617, emissiveIntensity: 0.42 });
-    const hood = mat({ color: 0x080e12, roughness: 0.9, metalness: 0.04, emissive: 0x061014, emissiveIntensity: 0.35 });
-    const armor = mat({ color: 0x1b2a29, roughness: 0.72, metalness: 0.16, emissive: 0x071c1d, emissiveIntensity: 0.22 });
-    const trim = mat({ color: 0x397c7b, roughness: 0.48, metalness: 0.3, emissive: 0x15565c, emissiveIntensity: 0.6 });
-    const cloth = mat({ color: 0x111b1d, roughness: 1, emissive: 0x071012, emissiveIntensity: 0.2 });
-    const boots = mat({ color: 0x05090c, roughness: 0.88, metalness: 0.08 });
-    const face = mat({ color: 0x020609, roughness: 0.8, emissive: 0x071f27, emissiveIntensity: 0.32 });
-    const eyes = new THREE.MeshBasicMaterial({ color: 0x9af7ff, toneMapped: false });
-    const eyeGlow = new THREE.MeshBasicMaterial({ color: 0x2dc8d9, transparent: true, opacity: 0.22, depthWrite: false });
-    this.resources.materials.add(eyes, eyeGlow);
+    // One transparent image lies flat on the X/Z ground plane for the top-down camera.
+    const texture = new THREE.TextureLoader().load('./assets/plane-player.webp');
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.anisotropy = 1;
+    this.resources.textures.add(texture);
 
-    // Readable top-down anatomy: head +Z, feet -Z, arms spread on X.
-    this.bodyRoot = new THREE.Group();
-    this.group.add(this.bodyRoot);
-
-    // Flowing shadow cloak, torso, layered chest plate and arcane emblem.
-    part(this.bodyRoot, new THREE.SphereGeometry(0.34,10,7), cloth, [0,0.12,-0.31], [0.88,0.42,1.48]);
-    part(this.bodyRoot, new THREE.ConeGeometry(0.28,0.2,8), hood, [0,0.18,-0.62], [0.9,0.42,1.15], [Math.PI,0,0]);
-    part(this.bodyRoot, new THREE.CapsuleGeometry(0.23,0.42,3,8), body, [0,0.25,-0.02], [1,0.9,1], [Math.PI/2,0,0]);
-    part(this.bodyRoot, new THREE.SphereGeometry(0.25,10,7), armor, [0,0.34,0.02], [0.94,0.62,1.02]);
-    part(this.bodyRoot, new THREE.TorusGeometry(0.205,0.018,4,18), trim, [0,0.36,-0.13], [1,1,1], [Math.PI/2,0,0]);
-    part(this.bodyRoot, new THREE.OctahedronGeometry(0.075,0), trim, [0,0.52,0.04], [0.78,0.58,0.85]);
-
-    // Hood, face mask and luminous eyes make the facing direction obvious.
-    part(this.bodyRoot, new THREE.SphereGeometry(0.265,12,8), hood, [0,0.28,0.47], [1,0.75,1.08]);
-    part(this.bodyRoot, new THREE.SphereGeometry(0.18,10,7), face, [0,0.445,0.585], [0.95,0.42,0.56]);
-    part(this.bodyRoot, new THREE.ConeGeometry(0.12,0.21,7), hood, [0,0.34,0.69], [0.9,0.8,0.8], [Math.PI/2,0,0]);
-    for (const side of [-1,1]) {
-      part(this.bodyRoot, new THREE.SphereGeometry(0.035,8,6), eyeGlow, [side*0.078,0.49,0.68], [1.9,0.7,1.9]);
-      part(this.bodyRoot, new THREE.SphereGeometry(0.026,8,6), eyes, [side*0.078,0.5,0.69], [1.1,0.8,1.7]);
-      part(this.bodyRoot, new THREE.SphereGeometry(0.13,8,6), armor, [side*0.245,0.27,0.11], [0.9,0.58,1.08]);
-    }
-
-    // Articulated arms, wrists and hands.
-    const armShape = new THREE.CapsuleGeometry(0.065,0.24,3,6);
-    const handShape = new THREE.SphereGeometry(0.082,8,6);
-    this.armPivots = [];
-    for (const side of [-1,1]) {
-      const pivot = new THREE.Group();
-      pivot.position.set(side*0.27,0.23,0.08); this.bodyRoot.add(pivot);
-      part(pivot, armShape, body, [side*0.135,0,0], [1,1,1], [0,0,side*Math.PI/2]);
-      part(pivot, handShape, hood, [side*0.31,0,0.015], [0.95,0.9,1.05]);
-      part(pivot, new THREE.TorusGeometry(0.07,0.012,4,10), trim, [side*0.22,0,0], [1,1,1], [Math.PI/2,0,0]);
-      this.armPivots.push({ pivot, side });
-    }
-
-    // Two separated legs and boots are animated in opposite phases.
-    const legShape = new THREE.CapsuleGeometry(0.068,0.23,3,6);
-    const bootShape = new THREE.SphereGeometry(0.105,8,6);
-    this.legPivots = [];
-    for (const side of [-1,1]) {
-      const pivot = new THREE.Group();
-      pivot.position.set(side*0.125,0.14,-0.34); this.bodyRoot.add(pivot);
-      part(pivot, legShape, body, [0,0,-0.15], [1,1,1], [Math.PI/2,0,0]);
-      part(pivot, bootShape, boots, [0,0.005,-0.31], [0.88,0.82,1.22]);
-      part(pivot, new THREE.BoxGeometry(0.13,0.035,0.045), trim, [0,0.06,-0.33]);
-      this.legPivots.push({ pivot, side });
-    }
-    part(this.bodyRoot, new THREE.SphereGeometry(0.1,8,6), trim, [0,0.23,-0.2], [1.15,0.38,0.72]);
+    const geometry = new THREE.PlaneGeometry(2.55, 3.13);
+    geometry.rotateX(-Math.PI / 2);
+    this.resources.geometries.add(geometry);
+    const material = new THREE.MeshBasicMaterial({
+      map: texture, transparent: true, alphaTest: 0.035,
+      depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    });
+    this.resources.materials.add(material);
+    this.aircraft = new THREE.Mesh(geometry, material);
+    this.aircraft.position.y = 0.42;
+    this.aircraft.renderOrder = 2;
+    this.group.add(this.aircraft);
   }
 
   update(delta, axes) {
     const length = Math.hypot(axes.x, axes.z);
     const moving = length > 0.06;
-    this.walkBlend += ((moving ? 1 : 0) - this.walkBlend) * Math.min(1, delta*8);
     if (moving) {
-      const divisor = Math.max(1,length);
-      this.worldX += (axes.x/divisor) * CONFIG.moveSpeed * delta;
-      this.worldZ += (axes.z/divisor) * CONFIG.moveSpeed * delta;
-      this.group.rotation.y = Math.atan2(axes.x,axes.z);
-      this.walkTime += delta * (7 + Math.min(length,1)*3);
+      const divisor = Math.max(1, length);
+      this.worldX += (axes.x / divisor) * CONFIG.moveSpeed * delta;
+      this.worldZ += (axes.z / divisor) * CONFIG.moveSpeed * delta;
+      const targetHeading = Math.atan2(-axes.x, -axes.z);
+      const angleDifference = Math.atan2(
+        Math.sin(targetHeading - this.heading),
+        Math.cos(targetHeading - this.heading),
+      );
+      this.heading += angleDifference * Math.min(1, delta * 11);
+      this.group.rotation.y = this.heading;
     }
-    const gait = Math.sin(this.walkTime) * this.walkBlend;
-    this.legPivots.forEach(({pivot,side}) => { pivot.rotation.y = gait*side*0.42; });
-    this.armPivots.forEach(({pivot,side}) => { pivot.rotation.y = -gait*side*0.27; });
+
     this.idlePhase += delta;
-    this.bodyRoot.position.y = 0.012 + Math.sin(this.idlePhase*2.2)*0.008 + Math.abs(gait)*0.018;
-    this.contactShadow.material.opacity = 0.34 - Math.abs(gait)*0.035;
+    this.aircraft.position.y = 0.42 + Math.sin(this.idlePhase * 4.2) * 0.012;
+    this.aircraft.scale.y = 1 + (moving ? 0.008 : 0);
+    this.contactShadow.material.opacity = 0.2 + Math.sin(this.idlePhase * 2) * 0.015;
   }
-  place(x,z) { this.group.position.set(x,0,z); }
-  reset() { this.worldX=0; this.worldZ=0; }
+
+  place(x, z) { this.group.position.set(x, 0, z); }
+  reset() { this.worldX = 0; this.worldZ = 0; this.heading = 0; this.group.rotation.y = 0; }
+
   dispose() {
     for (const geometry of this.resources.geometries) geometry.dispose();
     for (const material of this.resources.materials) material.dispose();
+    for (const texture of this.resources.textures) texture.dispose();
     this.group.removeFromParent();
   }
 }
-
 let renderer, scene, camera, world, player, clock, resizeObserver;
 let viewHeight = CONFIG.cameraHeight;
 const keys = new Set();
@@ -616,7 +575,7 @@ function boot() {
     renderer.shadowMap.enabled = false;
     ui.canvas.appendChild(renderer.domElement);
     camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 220);
-    setupLights(); world = new InfiniteWorld(scene, renderer); player = new ShadowPlayer(scene); clock = new THREE.Clock();
+    setupLights(); world = new InfiniteWorld(scene, renderer); player = new AircraftPlayer(scene); clock = new THREE.Clock();
     world.sync(0, 0); const local = world.worldToLocal(0, 0); player.place(local.x, local.z); resize(); updateCamera(local);
     setupControls(); ui.loading.classList.add('hidden'); animate();
     window.addEventListener('beforeunload', () => { resizeObserver?.disconnect(); player?.dispose(); world?.dispose(); renderer?.dispose(); });

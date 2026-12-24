@@ -60,19 +60,18 @@ API data:
 
 Zona spawn saat ini adalah fondasi data dan visual. AI Slime, collision, HP, dan respawn aktual belum menjadi bagian build ini.
 
-## 6. Karakter bayangan
+## 6. Pesawat pemain 2D bergaya 3D
 
-Karakter dibuat prosedural tanpa model unduhan:
-- kepala bertudung dan pelat wajah gelap;
-- dua mata cyan bercahaya;
-- torso dan pelindung dada;
-- emblem dan aksen sabuk;
-- jubah yang mengalir di belakang tubuh;
-- lengan, tangan, dua kaki dan sepatu;
-- animasi lengan dan kaki berlawanan ketika berjalan;
-- gerakan idle ringan dan bayangan kontak sederhana.
+Karakter humanoid diganti dengan aset gambar pesawat 2D yang memiliki tampilan metalik 3D:
+- badan putih-biru berlapis, kokpit biru mengilap, sayap lebar, dan tiga semburan mesin;
+- file WebP transparan lokal berukuran 128 × 158 piksel;
+- gambar dipasang pada `PlaneGeometry` horizontal di bidang X/Z, bukan billboard vertikal;
+- hidung pesawat menghadap ke atas layar saat diam;
+- rotasi arah dihaluskan saat joystick atau keyboard mengubah arah gerak;
+- animasi idle hanya memakai gerakan hover yang sangat kecil;
+- satu bayangan kontak transparan sederhana menggantikan real-time shadow map.
 
-Arah karakter dirancang khusus untuk kamera top-down: kepala berada di sisi depan, kaki di belakang, lengan melebar ke kiri dan kanan.
+Model pesawat tidak dibuat dari banyak mesh atau rig tulang. Tekstur lokal dibundel oleh Vite sehingga aplikasi Android tidak membutuhkan CDN maupun unduhan runtime.
 
 ## 7. Performa Android
 

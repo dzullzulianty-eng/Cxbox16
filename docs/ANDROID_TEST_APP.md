@@ -22,18 +22,17 @@ The RIFT HUNTER Android test build uses a native Android WebView shell with port
 - Touch-device pixel ratio is capped at 1.15.
 - Terrain fog and the reduced chunk radius limit work outside the visible play area.
 
-## Character rig
+## Aircraft player asset
 
-The player remains a dark shadow humanoid, but is now built from separate readable top-down parts:
-- hooded head and face mask;
-- two cyan glowing eyes;
-- torso and chest armor;
-- belt/rune and cloak tail;
-- left and right arms with hands;
-- two articulated legs and boots;
-- opposing arm/leg walk cycles and subtle idle breathing.
+The player is a detailed 2D image rendered as a textured plane lying flat on the 3D ground:
+- metallic white-and-blue body with layered wing panels;
+- glossy blue cockpit and bright engine exhaust;
+- transparent WebP image stored locally at `public/assets/plane-player.webp`;
+- 128 × 158 source pixels, loaded through Three.js `TextureLoader`;
+- smooth directional rotation follows joystick or keyboard movement;
+- a small translucent contact shadow and subtle idle hover keep the aircraft readable.
 
-The model uses primitive geometry and shared materials. It does not require downloading a character model.
+The image is bundled locally by Vite and does not require a CDN, runtime download, skeletal rig, or extra 3D model. The player uses one aircraft mesh and one inexpensive contact-shadow mesh to keep mobile rendering light.
 
 ## Build locally
 
@@ -66,4 +65,4 @@ Open the latest successful run in Actions and download the artifact ZIP, then ex
 
 ## Scope
 
-This build focuses on portrait camera, world streaming performance, and the shadow character. Slime combat, attacks, XP and wave progression remain future stages.
+This build focuses on portrait camera, world streaming performance, and the textured aircraft player. Slime combat, attacks, XP and wave progression remain future stages.
