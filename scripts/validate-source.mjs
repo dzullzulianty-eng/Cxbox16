@@ -33,6 +33,10 @@ for (const token of [
   'getActiveSpawnZones',
   'findSpawnPoint',
   'class AircraftPlayer',
+  'this.velocity = new THREE.Vector2()',
+  'useNos ? 1.85 : 1',
+  'createLinearGradient(0, 0, 0, 160)',
+  "ui.nosButton.addEventListener('pointerdown'",
   "new THREE.TextureLoader().load('./assets/plane-player.webp')",
   'new THREE.PlaneGeometry(2.55, 3.13)',
   'angleDifference',
@@ -47,5 +51,8 @@ assert.equal(planeAsset.toString('ascii', 0, 4), 'RIFF', 'Aircraft asset must be
 assert.equal(planeAsset.toString('ascii', 8, 12), 'WEBP', 'Aircraft asset WebP signature is invalid');
 assert.ok(planeAsset.length > 5000, 'Aircraft image asset is unexpectedly small');
 assert.ok(!js.includes('class ShadowPlayer'), 'Legacy humanoid player must be removed');
+assert.ok(html.includes('id="nos-button"'), 'NOS boost control is missing');
+assert.ok(css.includes('#nos-button[aria-pressed="true"]'), 'NOS active-state styling is missing');
+assert.ok(planeAsset.length > 5000 && planeAsset.length < 50000, 'Aircraft asset size is outside the mobile budget');
 
 console.log('RIFT HUNTER validation passed: ' + referencedIds.length + ' HTML bindings, portrait Android lock, optimized 3x3 chunks, and detailed local 2D aircraft asset.');

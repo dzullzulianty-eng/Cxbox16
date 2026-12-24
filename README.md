@@ -10,8 +10,8 @@ Fondasi game survival shooter top-down dengan pesawat tempur 2D bergaya 3D dan d
 - Procedural 1024 × 1024 grass texture.
 - Instanced grass tufts, stones, pebbles, bushes and flowers.
 - Verdant, Toxic and Charged slime spawn-zone data/markers.
-- Detailed 2D aircraft image asset (transparent WebP) with metallic body, blue cockpit and engine glow, rendered flat on the 3D ground.
-- Mobile render profile: no real-time shadow maps, reduced draw load, touch DPR cap 1.15.
+- Detailed 2D aircraft image asset (clean transparent WebP) with metallic body, blue cockpit and engine glow, rendered flat on the 3D ground.
+- Mobile render profile: no real-time shadow maps, reduced draw load, touch DPR cap 1.15; three lightweight engine trails support NOS boost.
 - Local Three.js bundle inside the APK.
 
 ## Run the web preview
@@ -58,7 +58,7 @@ Open the latest successful build in [GitHub Actions](../../actions/workflows/and
 ## Controls
 
 - Portrait orientation is fixed.
-- Left joystick moves and turns the aircraft.
+- Left joystick moves and smoothly turns the aircraft; hold NOS BOOST for a short high-speed thrust.
 - ZONA ON/OFF shows/hides spawn markers.
 - TENGAH resets the player to coordinate (0,0).
 - WASD/arrow keys work in desktop web preview.

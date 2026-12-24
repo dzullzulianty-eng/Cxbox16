@@ -23,6 +23,7 @@ const ui = {
   knob: document.querySelector('#joystick-knob'),
   zoneToggle: document.querySelector('#zone-toggle'),
   centerButton: document.querySelector('#center-button'),
+  nosButton: document.querySelector('#nos-button'),
   zoomValue: document.querySelector('#zoom-value'),
 };
 
@@ -396,10 +397,12 @@ class AircraftPlayer {
     this.worldZ = 0;
     this.heading = 0;
     this.idlePhase = 0;
+    this.velocity = new THREE.Vector2();
     this.group = new THREE.Group();
     scene.add(this.group);
     this.resources = { geometries: new Set(), materials: new Set(), textures: new Set() };
 
+    // Contact shadow: one small translucent disc, no real-time shadow map.
     const shadowGeometry = new THREE.CircleGeometry(0.84, 24);
     const shadowMaterial = new THREE.MeshBasicMaterial({
       color: 0x10233a, transparent: true, opacity: 0.2, depthWrite: false,
@@ -412,7 +415,7 @@ class AircraftPlayer {
     this.contactShadow.scale.set(0.9, 1.25, 1);
     this.group.add(this.contactShadow);
 
-    // One transparent image lies flat on the X/Z ground plane for the top-down camera.
+    // Clean transparent aircraft image lies flat on the X/Z ground plane.
     const texture = new THREE.TextureLoader().load('./assets/plane-player.webp');
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.magFilter = THREE.LinearFilter;
@@ -425,7 +428,7 @@ class AircraftPlayer {
     geometry.rotateX(-Math.PI / 2);
     this.resources.geometries.add(geometry);
     const material = new THREE.MeshBasicMaterial({
-      map: texture, transparent: true, alphaTest: 0.035,
+      map: texture, transparent: true, alphaTest: 0.12,
       depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     });
     this.resources.materials.add(material);
@@ -433,32 +436,102 @@ class AircraftPlayer {
     this.aircraft.position.y = 0.42;
     this.aircraft.renderOrder = 2;
     this.group.add(this.aircraft);
+
+    // Three lightweight procedural blue exhaust trails; they grow when NOS is held.
+    const flameCanvas = document.createElement('canvas');
+    flameCanvas.width = 64;
+    flameCanvas.height = 160;
+    const ctx = flameCanvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D tidak tersedia untuk efek mesin pesawat.');
+    const flameGradient = ctx.createLinearGradient(0, 0, 0, 160);
+    flameGradient.addColorStop(0, 'rgba(15,150,255,0)');
+    flameGradient.addColorStop(0.24, 'rgba(20,165,255,0.18)');
+    flameGradient.addColorStop(0.62, 'rgba(42,205,255,0.72)');
+    flameGradient.addColorStop(0.88, 'rgba(180,250,255,0.96)');
+    flameGradient.addColorStop(1, 'rgba(255,255,255,0.98)');
+    ctx.fillStyle = flameGradient;
+    ctx.beginPath();
+    ctx.moveTo(32, 0);
+    ctx.quadraticCurveTo(12, 52, 22, 108);
+    ctx.quadraticCurveTo(27, 142, 32, 160);
+    ctx.quadraticCurveTo(37, 142, 42, 108);
+    ctx.quadraticCurveTo(52, 52, 32, 0);
+    ctx.closePath();
+    ctx.fill();
+    const flameTexture = new THREE.CanvasTexture(flameCanvas);
+    flameTexture.colorSpace = THREE.SRGBColorSpace;
+    this.resources.textures.add(flameTexture);
+    const flameGeometry = new THREE.PlaneGeometry(0.2, 0.82);
+    flameGeometry.rotateX(Math.PI / 2);
+    this.resources.geometries.add(flameGeometry);
+    const flameMaterial = new THREE.MeshBasicMaterial({
+      map: flameTexture, transparent: true, opacity: 0.22,
+      depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, toneMapped: false,
+    });
+    this.resources.materials.add(flameMaterial);
+    this.thrusterMeshes = [-0.61, 0, 0.61].map((offset, index) => {
+      const mesh = new THREE.Mesh(flameGeometry, flameMaterial);
+      mesh.position.set(offset, 0.435, 1.58);
+      mesh.scale.z = 0.46;
+      mesh.renderOrder = 1;
+      mesh.userData.phase = index * 1.7;
+      this.group.add(mesh);
+      return mesh;
+    });
   }
 
-  update(delta, axes) {
-    const length = Math.hypot(axes.x, axes.z);
-    const moving = length > 0.06;
+  update(delta, axes, boosting = false) {
+    const inputLength = Math.hypot(axes.x, axes.z);
+    const hasInput = inputLength > 0.06;
+    const useNos = Boolean(boosting && hasInput);
+    const inputScale = hasInput ? Math.min(1, inputLength) / inputLength : 0;
+    const maxSpeed = CONFIG.moveSpeed * (useNos ? 1.85 : 1);
+    const targetX = axes.x * inputScale * maxSpeed;
+    const targetZ = axes.z * inputScale * maxSpeed;
+
+    // Smooth acceleration and braking replace instant starts/stops.
+    const responseRate = hasInput ? (useNos ? 12.5 : 8.5) : 7.5;
+    const response = 1 - Math.exp(-responseRate * delta);
+    this.velocity.x += (targetX - this.velocity.x) * response;
+    this.velocity.y += (targetZ - this.velocity.y) * response;
+    const speed = this.velocity.length();
+    const moving = speed > 0.12;
     if (moving) {
-      const divisor = Math.max(1, length);
-      this.worldX += (axes.x / divisor) * CONFIG.moveSpeed * delta;
-      this.worldZ += (axes.z / divisor) * CONFIG.moveSpeed * delta;
-      const targetHeading = Math.atan2(-axes.x, -axes.z);
+      this.worldX += this.velocity.x * delta;
+      this.worldZ += this.velocity.y * delta;
+      const targetHeading = Math.atan2(-this.velocity.x, -this.velocity.y);
       const angleDifference = Math.atan2(
         Math.sin(targetHeading - this.heading),
         Math.cos(targetHeading - this.heading),
       );
-      this.heading += angleDifference * Math.min(1, delta * 11);
+      this.heading += angleDifference * (1 - Math.exp(-delta * 10.5));
       this.group.rotation.y = this.heading;
     }
 
     this.idlePhase += delta;
-    this.aircraft.position.y = 0.42 + Math.sin(this.idlePhase * 4.2) * 0.012;
-    this.aircraft.scale.y = 1 + (moving ? 0.008 : 0);
-    this.contactShadow.material.opacity = 0.2 + Math.sin(this.idlePhase * 2) * 0.015;
+    const pulse = Math.sin(this.idlePhase * (useNos ? 24 : 10));
+    this.aircraft.position.y = 0.42 + Math.sin(this.idlePhase * 3.2) * 0.008;
+    this.contactShadow.material.opacity = 0.2 + Math.min(speed / maxSpeed, 1) * 0.035;
+
+    const flameStrength = useNos ? 1 : moving ? 0.62 : 0.16;
+    this.thrusterMeshes.forEach((mesh) => {
+      mesh.visible = true;
+      mesh.scale.z = (useNos ? 1.42 : moving ? 0.82 : 0.34) * (1 + pulse * (useNos ? 0.09 : 0.035));
+    });
+    this.thrusterMeshes[0].material.opacity = 0.16 + flameStrength * 0.66;
+    this.aircraft.scale.set(1 + (useNos ? 0.012 : 0), 1, 1 + (useNos ? 0.018 : 0));
+    this.isBoosting = useNos;
   }
 
   place(x, z) { this.group.position.set(x, 0, z); }
-  reset() { this.worldX = 0; this.worldZ = 0; this.heading = 0; this.group.rotation.y = 0; }
+  reset() {
+    this.worldX = 0;
+    this.worldZ = 0;
+    this.heading = 0;
+    this.velocity.set(0, 0);
+    this.group.rotation.y = 0;
+  }
 
   dispose() {
     for (const geometry of this.resources.geometries) geometry.dispose();
@@ -471,6 +544,7 @@ let renderer, scene, camera, world, player, clock, resizeObserver;
 let viewHeight = CONFIG.cameraHeight;
 const keys = new Set();
 const joystickState = { pointerId: null, x: 0, z: 0, max: 31 };
+const nosState = { pointerId: null, active: false };
 
 function setupLights() {
   scene.add(new THREE.HemisphereLight(0xe4f4d6, 0x40583b, 1.5));
@@ -505,6 +579,12 @@ function movementAxes() {
   const keyboard = keyboardAxes();
   return Math.abs(joystickState.x) > 0.04 || Math.abs(joystickState.z) > 0.04 ? { x: joystickState.x, z: joystickState.z } : keyboard;
 }
+function isNosActive() { return nosState.active || keys.has('shift'); }
+function setNosActive(active) {
+  nosState.active = active;
+  ui.nosButton.setAttribute('aria-pressed', String(active));
+  ui.nosButton.querySelector('span').textContent = active ? 'NOS AKTIF' : 'NOS BOOST';
+}
 function updateCamera(local) {
   camera.position.set(local.x, 58, local.z + 14.5);
   camera.lookAt(local.x, 0, local.z);
@@ -522,7 +602,20 @@ function setupControls() {
     keys.add(key);
   }, { passive: false });
   window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
-  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('blur', () => { keys.clear(); nosState.pointerId = null; setNosActive(false); });
+  ui.nosButton.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    nosState.pointerId = event.pointerId;
+    setNosActive(true);
+  });
+  const releaseNos = (event) => {
+    if (nosState.pointerId === null || (event && event.pointerId !== nosState.pointerId)) return;
+    nosState.pointerId = null;
+    setNosActive(false);
+  };
+  window.addEventListener('pointerup', releaseNos);
+  window.addEventListener('pointercancel', releaseNos);
+  ui.nosButton.addEventListener('contextmenu', (event) => event.preventDefault());
   ui.canvas.addEventListener('wheel', (event) => {
     event.preventDefault(); viewHeight = THREE.MathUtils.clamp(viewHeight + Math.sign(event.deltaY) * 1.8, CONFIG.minCameraHeight, CONFIG.maxCameraHeight); resize();
   }, { passive: false });
@@ -557,7 +650,7 @@ function moveJoystick(event) {
 function animate() {
   requestAnimationFrame(animate);
   const delta = Math.min(clock.getDelta(), 0.05);
-  player.update(delta, movementAxes());
+  player.update(delta, movementAxes(), isNosActive());
   world.sync(player.worldX, player.worldZ);
   const local = world.worldToLocal(player.worldX, player.worldZ);
   player.place(local.x, local.z); updateCamera(local); updateHud(local);

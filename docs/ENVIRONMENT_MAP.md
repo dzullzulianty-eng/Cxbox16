@@ -69,7 +69,10 @@ Karakter humanoid diganti dengan aset gambar pesawat 2D yang memiliki tampilan m
 - hidung pesawat menghadap ke atas layar saat diam;
 - rotasi arah dihaluskan saat joystick atau keyboard mengubah arah gerak;
 - animasi idle hanya memakai gerakan hover yang sangat kecil;
-- satu bayangan kontak transparan sederhana menggantikan real-time shadow map.
+- satu bayangan kontak transparan sederhana menggantikan real-time shadow map;
+- kanal alpha dibersihkan dari matte biru gelap agar tidak muncul bidang persegi;
+- gerak memakai interpolasi kecepatan dan rotasi agar mulai, berhenti, serta belok lebih halus;
+- tombol tahan NOS memberi dorongan 1,85× dan memperpanjang tiga jejak api mesin biru.
 
 Model pesawat tidak dibuat dari banyak mesh atau rig tulang. Tekstur lokal dibundel oleh Vite sehingga aplikasi Android tidak membutuhkan CDN maupun unduhan runtime.
 
