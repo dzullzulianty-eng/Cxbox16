@@ -1,69 +1,80 @@
-# RIFT HUNTER — Infinite Grass Map
+# RIFT HUNTER — Infinite Map Test App
 
-Fondasi lingkungan untuk game top-down survival dengan karakter bayangan dan musuh Slime.
+Fondasi game survival top-down dengan karakter bayangan, map rumput tanpa batas, dan zona spawn Slime. Repository ini sekarang berisi web preview dan project Android untuk uji coba landscape.
 
-## Fitur tahap map
+## Status
 
-- Dunia infinite berbasis chunk 32 × 32 unit.
-- Streaming 5 × 5 chunk di sekitar pemain.
-- Rebase/floating origin dan penggunaan ulang chunk yang masih relevan.
+- Infinite map chunk 32 × 32 unit.
+- 25 chunk aktif di sekitar pemain, dipakai ulang dengan floating origin.
 - Tekstur rumput prosedural 1024 × 1024.
-- Rumpun rumput 3D, batu, kerikil, semak, dan bunga.
-- Tiga keluarga zona spawn: Verdant, Toxic, dan Charged.
-- Data zona siap diintegrasikan dengan sistem spawn Slime.
-- Kamera orthographic top-down.
-- Keyboard dan joystick sentuh untuk Android.
-- HUD koordinat dunia, jumlah chunk aktif, dan zona spawn.
+- Rumput 3D, batu, kerikil, semak, dan bunga instanced.
+- Zona spawn Verdant, Toxic, dan Charged.
+- Karakter bayangan placeholder dan joystick sentuh.
+- Android WebView test app dengan orientasi landscape terkunci.
+- Three.js dibundel lokal dalam APK, tidak diambil dari CDN saat bermain.
 
-## Menjalankan secara lokal
+## Menjalankan preview web
 
-Cara paling sederhana adalah memakai server web statis dari folder repository, misalnya:
+Butuh Node.js 22+:
 
 ```bash
-python -m http.server 8000
+npm install
+npm run check
+npm run dev
 ```
 
-Lalu buka `http://localhost:8000`.
+Untuk produksi:
 
-Three.js 0.180.0 dimuat dari jsDelivr melalui import map, jadi koneksi internet diperlukan.
-
-## Kontrol
-
-- PC: WASD atau tombol panah.
-- Android: joystick layar kiri.
-- Zoom: scroll mouse/trackpad.
-- ZONA ON/OFF: tampilkan atau sembunyikan penanda spawn.
-- TENGAH: kembalikan karakter ke koordinat awal.
-
-## GitHub Pages
-
-Workflow deploy tersedia di `.github/workflows/pages.yml`.
-
-1. Buka **Settings → Pages** pada repository.
-2. Pilih **GitHub Actions** sebagai Build and deployment source.
-3. Push ke branch `main` atau jalankan workflow secara manual dari tab Actions.
-4. Setelah workflow berhasil, buka URL Pages yang ditampilkan GitHub.
-
-## Struktur
-
-```text
-.
-├── .github/workflows/
-│   ├── pages.yml
-│   └── validate.yml
-├── docs/
-│   └── ENVIRONMENT_MAP.md
-├── scripts/
-│   └── validate-source.mjs
-├── src/
-│   └── main.js
-├── index.html
-└── style.css
+```bash
+npm run build
 ```
 
-## Tahap berikutnya
+Output web berada di folder `dist/`.
 
-1. Tambahkan model Slime kecil, sedang, dan besar.
-2. Hubungkan Slime ke zona spawn.
-3. Implementasikan AI pengejaran, HP, collision, dan respawn.
-4. Buat gelombang musuh dan scaling kesulitan.
+## Membangun APK Android
+
+Butuh JDK 17, Android SDK platform 35, dan Gradle 8.9:
+
+```bash
+npm install
+npm run check
+npm run build
+mkdir -p app/src/main/assets/www
+cp -R dist/. app/src/main/assets/www/
+gradle --no-daemon :app:assembleDebug
+```
+
+APK debug:
+
+`app/build/outputs/apk/debug/app-debug.apk`
+
+Package ID: `com.rifthunter.survival.debug`.
+
+## APK otomatis dari GitHub
+
+Workflow **Build RIFT HUNTER Android Test APK** akan:
+1. Memasang dependency web.
+2. Memeriksa source.
+3. Membundel Three.js dengan Vite.
+4. Menyalin hasil web ke aset lokal Android.
+5. Membuat APK debug landscape.
+6. Mengunggah artifact bernama `RIFT-HUNTER-Android-Landscape-Debug`.
+
+Buka tab [Actions](../../actions/workflows/android-debug.yml), pilih run terbaru yang berhasil, lalu unduh artifact APK.
+
+## Kontrol uji coba
+
+- Orientasi Android: landscape.
+- Joystick kiri: berjalan.
+- Tombol ZONA ON/OFF: tampilkan atau sembunyikan penanda spawn.
+- Tombol TENGAH: kembali ke koordinat dunia 0,0.
+- Keyboard WASD/arrow untuk preview web desktop.
+
+## Batasan versi uji coba ini
+
+Ini masih aplikasi uji lingkungan map, belum game penuh. Model Slime, AI pengejaran, HP, damage, XP, senjata, dan gelombang musuh belum dimasukkan. Data spawn zone sudah disiapkan untuk tahap integrasi Slime selanjutnya.
+
+## Dokumentasi
+
+- [Arsitektur lingkungan map](docs/ENVIRONMENT_MAP.md)
+- [Aplikasi Android landscape](docs/ANDROID_TEST_APP.md)
