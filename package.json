@@ -1,0 +1,10 @@
+{
+  "name": "rift-hunter-infinite-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Infinite top-down grass environment foundation for RIFT HUNTER.",
+  "scripts": {
+    "check": "node --check src/main.js && node scripts/validate-source.mjs"
+  }
+}
