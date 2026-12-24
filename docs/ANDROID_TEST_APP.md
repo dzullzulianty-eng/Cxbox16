@@ -30,7 +30,7 @@ The player is a detailed 2D image rendered as a textured plane lying flat on the
 - transparent WebP image stored locally at `public/assets/plane-player.webp`;
 - 128 × 158 source pixels, loaded through Three.js `TextureLoader`;
 - smooth directional rotation follows joystick or keyboard movement;
-- filtered alpha channel removes the faint dark matte that previously made a rectangular patch around the sprite;
+- alpha threshold is deliberately kept at the tested 0.035 setting so the aircraft body and anti-aliased edges remain visible;
 - velocity interpolation provides smooth acceleration and braking;
 - hold the NOS BOOST control (or Shift on desktop) for 1.85× thrust with longer animated blue engine trails;
 - a small translucent contact shadow and subtle idle hover keep the aircraft readable.

@@ -428,7 +428,7 @@ class AircraftPlayer {
     geometry.rotateX(-Math.PI / 2);
     this.resources.geometries.add(geometry);
     const material = new THREE.MeshBasicMaterial({
-      map: texture, transparent: true, alphaTest: 0.12,
+      map: texture, transparent: true, alphaTest: 0.035,
       depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
     });
     this.resources.materials.add(material);

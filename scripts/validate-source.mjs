@@ -49,6 +49,8 @@ assert.ok(html.includes('maximum-scale=1'), 'Touch viewport scaling should remai
 
 assert.equal(planeAsset.toString('ascii', 0, 4), 'RIFF', 'Aircraft asset must be a WebP image');
 assert.equal(planeAsset.toString('ascii', 8, 12), 'WEBP', 'Aircraft asset WebP signature is invalid');
+assert.equal(planeAsset.readUInt32LE(4) + 8, planeAsset.length, 'Aircraft WebP RIFF length does not match the actual file size');
+assert.ok(planeAsset.includes(Buffer.from('VP8L')) || planeAsset.includes(Buffer.from('VP8 ')) || planeAsset.includes(Buffer.from('VP8X')), 'Aircraft WebP has no valid image payload chunk');
 assert.ok(planeAsset.length > 5000, 'Aircraft image asset is unexpectedly small');
 assert.ok(!js.includes('class ShadowPlayer'), 'Legacy humanoid player must be removed');
 assert.ok(html.includes('id="nos-button"'), 'NOS boost control is missing');
