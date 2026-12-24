@@ -34,7 +34,7 @@ for (const token of [
   'class ShadowPlayer',
   'this.armPivots',
   'this.legPivots',
-  'Hooded head',
+  '// Hood, face mask',
   'renderer.shadowMap.enabled = false',
 ]) assert.ok(js.includes(token), 'Missing expected map/character feature: ' + token);
 
