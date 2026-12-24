@@ -1,0 +1,492 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const CONFIG = Object.freeze({
+  chunkSize: 32,
+  viewRadius: 2,
+  grassTextureSize: 1024,
+  grassRepeat: 2,
+  grassClumps: 190,
+  stones: 8,
+  pebbles: 19,
+  bushes: 7,
+  flowers: 9,
+  spawnChance: 0.3,
+  spawnMinRadius: 3.2,
+  spawnMaxRadius: 4.7,
+  moveSpeed: 7.2,
+  cameraHeight: 29,
+  minCameraHeight: 18,
+  maxCameraHeight: 48,
+  maxPixelRatio: 1.5,
+});
+
+const ui = {
+  canvas: document.querySelector('#game-canvas'),
+  loading: document.querySelector('#loading'),
+  error: document.querySelector('#error-panel'),
+  errorMessage: document.querySelector('#error-message'),
+  chunkCount: document.querySelector('#chunk-count'),
+  zoneCount: document.querySelector('#zone-count'),
+  coordX: document.querySelector('#coord-x'),
+  coordZ: document.querySelector('#coord-z'),
+  joystick: document.querySelector('#joystick'),
+  knob: document.querySelector('#joystick-knob'),
+  zoneToggle: document.querySelector('#zone-toggle'),
+  centerButton: document.querySelector('#center-button'),
+  zoomValue: document.querySelector('#zoom-value'),
+};
+
+function mulberry32(seed) {
+  return () => {
+    let t = (seed += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function chunkSeed(x, z) {
+  let h = Math.imul(x | 0, 0x45d9f3b) ^ Math.imul(z | 0, 0x119de1f3);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+function choose(random, values) {
+  return values[Math.floor(random() * values.length)];
+}
+
+function drawWrapped(ctx, size, x, y, radius, draw) {
+  const offsetsX = [0, ...(x < radius ? [size] : []), ...(x > size - radius ? [-size] : [])];
+  const offsetsY = [0, ...(y < radius ? [size] : []), ...(y > size - radius ? [-size] : [])];
+  for (const dx of offsetsX) for (const dy of offsetsY) {
+    ctx.save(); ctx.translate(dx, dy); draw(); ctx.restore();
+  }
+}
+
+function makeGrassTexture(renderer) {
+  const size = CONFIG.grassTextureSize;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  if (!ctx) throw new Error('Canvas 2D tidak tersedia untuk tekstur rumput.');
+  const random = mulberry32(0x51a7b00b);
+  ctx.fillStyle = '#527d42';
+  ctx.fillRect(0, 0, size, size);
+  const palette = ['#a6c879', '#8ab465', '#719d50', '#4e7a3f', '#3c6938', '#b5cd82', '#6b9149'];
+  for (let i = 0; i < 175; i += 1) {
+    const x = random() * size;
+    const y = random() * size;
+    const radius = 20 + random() * 84;
+    const light = random() > 0.47;
+    drawWrapped(ctx, size, x, y, radius, () => {
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      gradient.addColorStop(0, light ? 'rgba(174,205,111,.19)' : 'rgba(28,67,34,.19)');
+      gradient.addColorStop(1, 'rgba(54,103,54,0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    });
+  }
+  for (let i = 0; i < 18500; i += 1) {
+    const alpha = 0.13 + random() * 0.2;
+    const color = choose(random, palette);
+    const x = random() * size;
+    const y = random() * size;
+    const dot = 0.35 + random() * 1.05;
+    drawWrapped(ctx, size, x, y, 2, () => { ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.fillRect(x, y, dot, dot); });
+  }
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 3600; i += 1) {
+    const x = random() * size;
+    const y = random() * size;
+    const length = 3 + random() * 11;
+    const angle = -Math.PI / 2 + (random() - 0.5) * 1.35;
+    const color = choose(random, palette);
+    const alpha = 0.2 + random() * 0.32;
+    const lineWidth = 0.6 + random();
+    drawWrapped(ctx, size, x, y, 14, () => {
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + Math.cos(angle + 0.42) * length * 0.5, y + Math.sin(angle + 0.42) * length * 0.5, x + Math.cos(angle) * length, y + Math.sin(angle) * length);
+      ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = lineWidth; ctx.lineCap = 'round'; ctx.stroke();
+    });
+  }
+  ctx.globalAlpha = 1;
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.repeat.set(CONFIG.grassRepeat, CONFIG.grassRepeat);
+  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = true;
+  return texture;
+}
+
+function makeGrassGeometry() {
+  const positions = [];
+  const indices = [];
+  for (let blade = 0; blade < 6; blade += 1) {
+    const angle = (blade / 6) * Math.PI * 2 + (blade % 2) * 0.24;
+    const dx = Math.cos(angle);
+    const dz = Math.sin(angle);
+    const sx = -dz;
+    const sz = dx;
+    const height = 0.2 + (blade % 3) * 0.045;
+    const bend = 0.07 + (blade % 2) * 0.035;
+    const base = positions.length / 3;
+    for (let segment = 0; segment <= 3; segment += 1) {
+      const t = segment / 3;
+      const width = 0.047 * (1 - t) + 0.0015;
+      const cx = dx * bend * t * t;
+      const cz = dz * bend * t * t;
+      positions.push(cx - sx * width, 0.012 + height * t, cz - sz * width, cx + sx * width, 0.012 + height * t, cz + sz * width);
+      if (segment < 3) {
+        const a = base + segment * 2;
+        indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function makeBushGeometry() {
+  const lobes = [
+    [0, 0.3, 0, 0.32], [-0.25, 0.22, 0.05, 0.24], [0.23, 0.23, 0.03, 0.25],
+    [0.02, 0.22, -0.23, 0.25], [0.02, 0.25, 0.23, 0.23], [-0.12, 0.42, -0.08, 0.21], [0.15, 0.4, 0.1, 0.22],
+  ];
+  const parts = lobes.map(([x, y, z, radius]) => {
+    const geometry = new THREE.IcosahedronGeometry(radius, 1);
+    geometry.translate(x, y, z);
+    return geometry;
+  });
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((geometry) => geometry.dispose());
+  if (!merged) throw new Error('Geometri semak gagal digabungkan.');
+  merged.computeVertexNormals();
+  return merged;
+}
+
+function isFarFromZones(x, z, zones, margin = 0.15) {
+  return zones.every((zone) => Math.hypot(x - zone.x, z - zone.z) > zone.radius * 0.78 + margin);
+}
+
+function randomPoint(random, half = CONFIG.chunkSize / 2 - 1.25) {
+  return { x: (random() * 2 - 1) * half, z: (random() * 2 - 1) * half };
+}
+
+function createChunkData(cx, cz) {
+  const random = mulberry32(chunkSeed(cx, cz));
+  const spawnZones = [];
+  if ((cx !== 0 || cz !== 0) && random() < CONFIG.spawnChance) {
+    const point = randomPoint(random, CONFIG.chunkSize / 2 - 8.5);
+    const kind = choose(random, ['verdant', 'toxic', 'charged']);
+    const settings = {
+      verdant: { color: 0xa5e86b, allowed: ['green', 'yellow'], maxAlive: 5 },
+      toxic: { color: 0xbe83ef, allowed: ['purple', 'red'], maxAlive: 4 },
+      charged: { color: 0x73d9f7, allowed: ['blue', 'electric'], maxAlive: 4 },
+    }[kind];
+    spawnZones.push({ ...point, kind, radius: CONFIG.spawnMinRadius + random() * (CONFIG.spawnMaxRadius - CONFIG.spawnMinRadius), ...settings });
+  }
+  const makeItems = (count, create) => {
+    const items = [];
+    for (let i = 0; i < count; i += 1) {
+      let point = randomPoint(random);
+      for (let attempt = 0; attempt < 14; attempt += 1) {
+        point = randomPoint(random);
+        if (isFarFromZones(point.x, point.z, spawnZones, 0.35)) break;
+      }
+      if (isFarFromZones(point.x, point.z, spawnZones)) items.push(create(point, random));
+    }
+    return items;
+  };
+  return {
+    cx, cz, spawnZones,
+    grass: makeItems(CONFIG.grassClumps, (p, r) => ({ ...p, rot: r() * Math.PI * 2, scale: 0.58 + r() * 0.86, color: choose(r, [0x8fbd63, 0x78a954, 0xa4c975, 0x668f49, 0xb0ce7d]) })),
+    stones: makeItems(CONFIG.stones, (p, r) => ({ ...p, rot: r() * Math.PI * 2, sx: 0.72 + r() * 1.05, sy: 0.58 + r() * 0.72, sz: 0.7 + r() * 1.02, color: choose(r, [0x89917d, 0x717f70, 0xa5a18b, 0x667667]) })),
+    pebbles: makeItems(CONFIG.pebbles, (p, r) => ({ ...p, rot: r() * Math.PI * 2, sx: 0.55 + r() * 1.25, sy: 0.42 + r() * 0.55, sz: 0.55 + r() * 1.15, color: choose(r, [0xa1a18f, 0x78816e, 0x969883, 0x697a68]) })),
+    bushes: makeItems(CONFIG.bushes, (p, r) => ({ ...p, rot: r() * Math.PI * 2, scale: 0.72 + r() * 0.75, color: choose(r, [0x427b3c, 0x528b43, 0x376d37, 0x67964a]) })),
+    flowers: makeItems(CONFIG.flowers, (p, r) => ({ ...p, rot: r() * Math.PI * 2, scale: 0.65 + r() * 0.7, color: choose(r, [0xf0df9a, 0xe6b8a8, 0xd7e7b1, 0xf1eef0]) })),
+  };
+}
+
+function addBatch(group, geometry, material, items, transform) {
+  if (!items.length) return null;
+  const batch = new THREE.InstancedMesh(geometry, material, items.length);
+  const dummy = new THREE.Object3D();
+  const color = new THREE.Color();
+  items.forEach((item, index) => {
+    transform(dummy, item);
+    dummy.updateMatrix();
+    batch.setMatrixAt(index, dummy.matrix);
+    color.set(item.color);
+    batch.setColorAt(index, color);
+  });
+  batch.instanceMatrix.needsUpdate = true;
+  if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
+  batch.castShadow = true;
+  batch.receiveShadow = true;
+  group.add(batch);
+  return batch;
+}
+
+class InfiniteWorld {
+  constructor(scene, renderer) {
+    this.scene = scene;
+    this.renderer = renderer;
+    this.active = new Map();
+    this.centerX = Number.NaN;
+    this.centerZ = Number.NaN;
+    this.originX = 0;
+    this.originZ = 0;
+    this.zonesVisible = true;
+    this.grassTexture = makeGrassTexture(renderer);
+    this.groundGeometry = new THREE.PlaneGeometry(CONFIG.chunkSize, CONFIG.chunkSize);
+    this.groundGeometry.rotateX(-Math.PI / 2);
+    this.groundMaterial = new THREE.MeshStandardMaterial({ map: this.grassTexture, roughness: 1 });
+    this.grassGeometry = makeGrassGeometry();
+    this.grassMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide, roughness: 1 });
+    this.stoneGeometry = new THREE.IcosahedronGeometry(0.22, 0);
+    this.stoneMaterial = new THREE.MeshStandardMaterial({ roughness: 1 });
+    this.pebbleGeometry = new THREE.DodecahedronGeometry(0.075, 0);
+    this.pebbleMaterial = new THREE.MeshStandardMaterial({ roughness: 1 });
+    this.bushGeometry = makeBushGeometry();
+    this.bushMaterial = new THREE.MeshStandardMaterial({ roughness: 1 });
+    this.flowerGeometry = new THREE.SphereGeometry(0.038, 7, 5);
+    this.flowerMaterial = new THREE.MeshStandardMaterial({ roughness: 0.9 });
+  }
+
+  sync(worldX, worldZ) {
+    const cx = Math.floor((worldX + CONFIG.chunkSize / 2) / CONFIG.chunkSize);
+    const cz = Math.floor((worldZ + CONFIG.chunkSize / 2) / CONFIG.chunkSize);
+    if (cx === this.centerX && cz === this.centerZ) return;
+    this.centerX = cx;
+    this.centerZ = cz;
+    this.originX = cx * CONFIG.chunkSize;
+    this.originZ = cz * CONFIG.chunkSize;
+    for (const chunk of this.active.values()) this.disposeChunk(chunk);
+    this.active.clear();
+    for (let dz = -CONFIG.viewRadius; dz <= CONFIG.viewRadius; dz += 1) {
+      for (let dx = -CONFIG.viewRadius; dx <= CONFIG.viewRadius; dx += 1) {
+        const chunk = this.createChunk(cx + dx, cz + dz);
+        this.active.set(`${cx + dx},${cz + dz}`, chunk);
+      }
+    }
+  }
+
+  createChunk(cx, cz) {
+    const data = createChunkData(cx, cz);
+    const group = new THREE.Group();
+    const localX = cx * CONFIG.chunkSize - this.originX;
+    const localZ = cz * CONFIG.chunkSize - this.originZ;
+    const ground = new THREE.Mesh(this.groundGeometry, this.groundMaterial);
+    ground.position.set(localX, 0, localZ);
+    ground.receiveShadow = true;
+    group.add(ground);
+    const offset = (item) => ({ x: localX + item.x, z: localZ + item.z });
+    addBatch(group, this.grassGeometry, this.grassMaterial, data.grass, (obj, item) => {
+      const p = offset(item); obj.position.set(p.x, 0, p.z); obj.rotation.y = item.rot; obj.scale.setScalar(item.scale);
+    });
+    addBatch(group, this.stoneGeometry, this.stoneMaterial, data.stones, (obj, item) => {
+      const p = offset(item); obj.position.set(p.x, item.sy * 0.22, p.z); obj.rotation.y = item.rot; obj.scale.set(item.sx, item.sy, item.sz);
+    });
+    addBatch(group, this.pebbleGeometry, this.pebbleMaterial, data.pebbles, (obj, item) => {
+      const p = offset(item); obj.position.set(p.x, item.sy * 0.075, p.z); obj.rotation.y = item.rot; obj.scale.set(item.sx, item.sy, item.sz);
+    });
+    addBatch(group, this.bushGeometry, this.bushMaterial, data.bushes, (obj, item) => {
+      const p = offset(item); obj.position.set(p.x, 0.22 * item.scale, p.z); obj.rotation.y = item.rot; obj.scale.set(item.scale * 1.25, item.scale * 0.8, item.scale);
+    });
+    addBatch(group, this.flowerGeometry, this.flowerMaterial, data.flowers, (obj, item) => {
+      const p = offset(item); obj.position.set(p.x, 0.08, p.z); obj.rotation.y = item.rot; obj.scale.setScalar(item.scale);
+    });
+    for (const zone of data.spawnZones) this.addSpawnMarker(group, zone, localX + zone.x, localZ + zone.z);
+    this.scene.add(group);
+    return { group, data, cx, cz };
+  }
+
+  addSpawnMarker(group, zone, x, z) {
+    const material = new THREE.MeshBasicMaterial({ color: zone.color, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });
+    const disk = new THREE.Mesh(new THREE.CircleGeometry(zone.radius, 48), material);
+    disk.rotation.x = -Math.PI / 2; disk.position.set(x, 0.035, z); disk.visible = this.zonesVisible; group.add(disk);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(zone.radius, 0.045, 8, 56), new THREE.MeshBasicMaterial({ color: zone.color, transparent: true, opacity: 0.88 }));
+    ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.08, z); ring.visible = this.zonesVisible; group.add(ring);
+    for (let i = 0; i < 3; i += 1) {
+      const angle = i * Math.PI * 2 / 3;
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshStandardMaterial({ color: zone.color, emissive: zone.color, emissiveIntensity: 0.35, roughness: 0.38 }));
+      crystal.position.set(x + Math.cos(angle) * zone.radius * 0.72, 0.22, z + Math.sin(angle) * zone.radius * 0.72);
+      crystal.rotation.y = angle; crystal.castShadow = true; crystal.visible = this.zonesVisible; group.add(crystal);
+    }
+  }
+
+  disposeChunk(chunk) {
+    this.scene.remove(chunk.group);
+    chunk.group.traverse((object) => {
+      if (object.isMesh && object.geometry !== this.groundGeometry && object.geometry !== this.grassGeometry && object.geometry !== this.stoneGeometry && object.geometry !== this.pebbleGeometry && object.geometry !== this.bushGeometry && object.geometry !== this.flowerGeometry) object.geometry.dispose();
+      if (object.isMesh && object.material !== this.groundMaterial && object.material !== this.grassMaterial && object.material !== this.stoneMaterial && object.material !== this.pebbleMaterial && object.material !== this.bushMaterial && object.material !== this.flowerMaterial) object.material.dispose();
+    });
+  }
+
+  worldToLocal(x, z) { return { x: x - this.originX, z: z - this.originZ }; }
+  get spawnZoneCount() { let count = 0; for (const c of this.active.values()) count += c.data.spawnZones.length; return count; }
+  setZonesVisible(visible) {
+    this.zonesVisible = visible;
+    for (const chunk of this.active.values()) chunk.group.children.forEach((object) => { if (object.geometry?.type === 'CircleGeometry' || object.geometry?.type === 'TorusGeometry' || object.geometry?.type === 'OctahedronGeometry') object.visible = visible; });
+  }
+  dispose() {
+    for (const chunk of this.active.values()) this.disposeChunk(chunk);
+    this.active.clear();
+    for (const resource of [this.grassTexture, this.groundGeometry, this.groundMaterial, this.grassGeometry, this.grassMaterial, this.stoneGeometry, this.stoneMaterial, this.pebbleGeometry, this.pebbleMaterial, this.bushGeometry, this.bushMaterial, this.flowerGeometry, this.flowerMaterial]) resource.dispose();
+  }
+}
+
+class ShadowPlayer {
+  constructor(scene) {
+    this.worldX = 0; this.worldZ = 0; this.walkTime = 0;
+    this.group = new THREE.Group(); scene.add(this.group);
+    const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x101511, roughness: 1 });
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.78, 28), new THREE.MeshBasicMaterial({ color: 0x101511, transparent: true, opacity: 0.28, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; this.group.add(shadow);
+    this.body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.48, 4, 8), bodyMaterial);
+    this.body.position.y = 0.64; this.body.castShadow = true; this.group.add(this.body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 14, 10), bodyMaterial);
+    head.position.y = 1.22; head.castShadow = true; this.group.add(head);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xc8f0a8 });
+    for (const x of [-0.105, 0.105]) { const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), eyeMat); eye.position.set(x, 1.245, 0.27); this.group.add(eye); }
+  }
+  update(delta, axes) {
+    const length = Math.hypot(axes.x, axes.z);
+    if (length > 0.06) {
+      const scale = Math.min(1, length);
+      this.worldX += (axes.x / Math.max(1, length)) * CONFIG.moveSpeed * scale * delta;
+      this.worldZ += (axes.z / Math.max(1, length)) * CONFIG.moveSpeed * scale * delta;
+      this.group.rotation.y = Math.atan2(axes.x, axes.z);
+      this.walkTime += delta * 11;
+      this.body.position.y = 0.64 + Math.abs(Math.sin(this.walkTime)) * 0.055;
+    } else this.body.position.y += (0.64 - this.body.position.y) * Math.min(1, delta * 10);
+  }
+  place(x, z) { this.group.position.set(x, 0, z); }
+  reset() { this.worldX = 0; this.worldZ = 0; }
+  dispose() { this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose()); else o.material.dispose(); } }); }
+}
+
+let renderer, scene, camera, world, player, clock, resizeObserver;
+let viewHeight = CONFIG.cameraHeight;
+const keys = new Set();
+const joystickState = { pointerId: null, x: 0, z: 0, max: 31 };
+
+function setupLights() {
+  scene.add(new THREE.HemisphereLight(0xe4f4d6, 0x40583b, 1.5));
+  scene.add(new THREE.AmbientLight(0xffffff, 0.32));
+  const sun = new THREE.DirectionalLight(0xfff4d9, 2.0);
+  sun.position.set(-18, 32, 16); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -42; sun.shadow.camera.right = 42; sun.shadow.camera.top = 42; sun.shadow.camera.bottom = -42;
+  sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 95; sun.shadow.bias = -0.00016; sun.shadow.normalBias = 0.025;
+  scene.add(sun, sun.target);
+}
+
+function resize() {
+  if (!renderer || !camera) return;
+  const width = Math.max(1, ui.canvas.clientWidth), height = Math.max(1, ui.canvas.clientHeight), aspect = width / height;
+  renderer.setSize(width, height, false);
+  camera.left = -viewHeight * aspect / 2; camera.right = viewHeight * aspect / 2;
+  camera.top = viewHeight / 2; camera.bottom = -viewHeight / 2; camera.updateProjectionMatrix();
+}
+
+function updateHud(local) {
+  ui.coordX.textContent = `X ${player.worldX.toFixed(1)}`;
+  ui.coordZ.textContent = `Z ${player.worldZ.toFixed(1)}`;
+  ui.chunkCount.textContent = String(world.active.size);
+  ui.zoneCount.textContent = String(world.spawnZoneCount);
+  ui.zoomValue.textContent = `ZOOM ${Math.round((CONFIG.cameraHeight / viewHeight) * 100)}%`;
+}
+
+function keyboardAxes() {
+  const left = keys.has('a') || keys.has('arrowleft'), right = keys.has('d') || keys.has('arrowright');
+  const up = keys.has('w') || keys.has('arrowup'), down = keys.has('s') || keys.has('arrowdown');
+  return { x: Number(right) - Number(left), z: Number(down) - Number(up) };
+}
+function movementAxes() {
+  const keyboard = keyboardAxes();
+  return Math.abs(joystickState.x) > 0.04 || Math.abs(joystickState.z) > 0.04 ? { x: joystickState.x, z: joystickState.z } : keyboard;
+}
+function updateCamera(local) {
+  camera.position.set(local.x, 58, local.z + 14.5);
+  camera.lookAt(local.x, 0, local.z);
+}
+function showError(error) {
+  console.error(error);
+  ui.errorMessage.textContent = error?.message || 'Periksa koneksi internet dan muat ulang halaman.';
+  ui.error.hidden = false; ui.loading.classList.add('hidden');
+}
+
+function setupControls() {
+  window.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+    keys.add(key);
+  }, { passive: false });
+  window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
+  window.addEventListener('blur', () => keys.clear());
+  ui.canvas.addEventListener('wheel', (event) => {
+    event.preventDefault(); viewHeight = THREE.MathUtils.clamp(viewHeight + Math.sign(event.deltaY) * 1.8, CONFIG.minCameraHeight, CONFIG.maxCameraHeight); resize();
+  }, { passive: false });
+  ui.joystick.addEventListener('pointerdown', (event) => {
+    if (joystickState.pointerId !== null) return;
+    joystickState.pointerId = event.pointerId; ui.joystick.setPointerCapture?.(event.pointerId); moveJoystick(event);
+  });
+  window.addEventListener('pointermove', (event) => { if (event.pointerId === joystickState.pointerId) { event.preventDefault(); moveJoystick(event); } }, { passive: false });
+  const release = (event) => {
+    if (event.pointerId !== joystickState.pointerId) return;
+    joystickState.pointerId = null; joystickState.x = 0; joystickState.z = 0; ui.knob.style.transform = 'translate(0,0)';
+  };
+  window.addEventListener('pointerup', release); window.addEventListener('pointercancel', release);
+  ui.zoneToggle.addEventListener('click', () => {
+    const visible = ui.zoneToggle.getAttribute('aria-pressed') !== 'true';
+    world.setZonesVisible(visible); ui.zoneToggle.setAttribute('aria-pressed', String(visible));
+    ui.zoneToggle.querySelector('span').textContent = visible ? 'ZONA ON' : 'ZONA OFF';
+  });
+  ui.centerButton.addEventListener('click', () => { player.reset(); world.sync(0, 0); const local = world.worldToLocal(0, 0); player.place(local.x, local.z); updateCamera(local); });
+  resizeObserver = new ResizeObserver(resize); resizeObserver.observe(ui.canvas);
+  window.addEventListener('orientationchange', resize);
+}
+function moveJoystick(event) {
+  const rect = ui.joystick.getBoundingClientRect();
+  let dx = event.clientX - (rect.left + rect.width / 2), dy = event.clientY - (rect.top + rect.height / 2);
+  const length = Math.hypot(dx, dy);
+  if (length > joystickState.max) { const factor = joystickState.max / length; dx *= factor; dy *= factor; }
+  joystickState.x = dx / joystickState.max; joystickState.z = dy / joystickState.max;
+  ui.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const delta = Math.min(clock.getDelta(), 0.05);
+  player.update(delta, movementAxes());
+  world.sync(player.worldX, player.worldZ);
+  const local = world.worldToLocal(player.worldX, player.worldZ);
+  player.place(local.x, local.z); updateCamera(local); updateHud(local);
+  renderer.render(scene, camera);
+}
+
+function boot() {
+  try {
+    scene = new THREE.Scene(); scene.background = new THREE.Color(0x789765); scene.fog = new THREE.Fog(0x789765, 84, 150);
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, CONFIG.maxPixelRatio));
+    renderer.setSize(ui.canvas.clientWidth, ui.canvas.clientHeight, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    ui.canvas.appendChild(renderer.domElement);
+    camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 220);
+    setupLights(); world = new InfiniteWorld(scene, renderer); player = new ShadowPlayer(scene); clock = new THREE.Clock();
+    world.sync(0, 0); const local = world.worldToLocal(0, 0); player.place(local.x, local.z); resize(); updateCamera(local);
+    setupControls(); ui.loading.classList.add('hidden'); animate();
+    window.addEventListener('beforeunload', () => { resizeObserver?.disconnect(); player?.dispose(); world?.dispose(); renderer?.dispose(); });
+  } catch (error) { showError(error); }
+}
+boot();
