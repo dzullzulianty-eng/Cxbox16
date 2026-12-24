@@ -4,17 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#17251b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="RIFT HUNTER — infinite top-down grass environment with deterministic terrain chunks and slime spawn zones.">
   <title>RIFT HUNTER — Infinite Map</title>
   <link rel="stylesheet" href="./style.css">
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
-      }
-    }
-  </script>
 </head>
 <body>
   <main id="game-shell">
@@ -44,7 +39,7 @@
       <div id="zoom-value">ZOOM 100%</div>
     </div>
     <div id="loading" class="loading"><div class="loading-logo">RH</div><b>MEMBANGUN DUNIA</b><div class="loading-bar"><i></i></div><span>Menyiapkan rumput HD, bebatuan, semak, dan zona spawn...</span></div>
-    <div id="error-panel" class="error-panel" hidden><b>Map tidak dapat dimuat.</b><span id="error-message">Periksa koneksi internet dan muat ulang halaman.</span></div>
+    <div id="error-panel" class="error-panel" hidden><b>Map tidak dapat dimuat.</b><span id="error-message">Periksa aplikasi dan muat ulang.</span></div>
   </main>
   <script type="module" src="./src/main.js"></script>
 </body>
