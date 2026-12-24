@@ -10,7 +10,10 @@ const [html, css, js] = await Promise.all([
 const idPattern = /document\.querySelector\('#([A-Za-z0-9_-]+)'\)/g;
 const referencedIds = [...js.matchAll(idPattern)].map((match) => match[1]);
 for (const id of referencedIds) {
-  assert.ok(html.includes(\`id="\${id}"\`) || html.includes(\`id='\${id}'\`), \`Missing HTML element #\${id}\`);
+  assert.ok(
+    html.includes('id="' + id + '"') || html.includes("id='" + id + "'"),
+    'Missing HTML element #' + id
+  );
 }
 
 const importMapTag = '<script type="importmap">';
@@ -20,8 +23,8 @@ const jsonStart = importMapStart + importMapTag.length;
 const jsonEnd = html.indexOf('</script>', jsonStart);
 assert.ok(jsonEnd > jsonStart, 'Import map script is not closed');
 const importMap = JSON.parse(html.slice(jsonStart, jsonEnd));
-assert.ok(importMap.imports?.three, 'Three.js import alias is missing');
-assert.ok(importMap.imports?.['three/addons/'], 'Three.js addons alias is missing');
+assert.ok(importMap.imports && importMap.imports.three, 'Three.js import alias is missing');
+assert.ok(importMap.imports && importMap.imports['three/addons/'], 'Three.js addons alias is missing');
 
 for (const token of [
   'class InfiniteWorld',
@@ -35,9 +38,9 @@ for (const token of [
   'class ShadowPlayer',
   'Rebase existing chunk groups',
 ]) {
-  assert.ok(js.includes(token), \`Missing expected map feature: \${token}\`);
+  assert.ok(js.includes(token), 'Missing expected map feature: ' + token);
 }
 assert.ok(css.includes('.joystick'), 'Touch joystick styles are missing');
 assert.ok(css.includes('@media'), 'Responsive layout rules are missing');
 
-console.log(\`RIFT HUNTER source validation passed: \${referencedIds.length} HTML bindings, import map, infinite chunks, instancing, and spawn-zone API.\`);
+console.log('RIFT HUNTER source validation passed: ' + referencedIds.length + ' HTML bindings, import map, infinite chunks, instancing, and spawn-zone API.');
