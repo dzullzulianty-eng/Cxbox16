@@ -215,7 +215,7 @@ function createChunkData(cx, cz) {
   };
 }
 
-function addBatch(group, geometry, material, items, transform) {
+function addBatch(group, geometry, material, items, transform, shadow = {}) {
   if (!items.length) return null;
   const batch = new THREE.InstancedMesh(geometry, material, items.length);
   const dummy = new THREE.Object3D();
@@ -229,8 +229,9 @@ function addBatch(group, geometry, material, items, transform) {
   });
   batch.instanceMatrix.needsUpdate = true;
   if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
-  batch.castShadow = true;
-  batch.receiveShadow = true;
+  // Thin decorative grass and pebbles do not cast shadows: this cuts mobile shadow work.
+  batch.castShadow = Boolean(shadow.castShadow);
+  batch.receiveShadow = Boolean(shadow.receiveShadow);
   group.add(batch);
   return batch;
 }
@@ -318,13 +319,13 @@ class InfiniteWorld {
     });
     addBatch(group, this.stoneGeometry, this.stoneMaterial, data.stones, (obj, item) => {
       const p = offset(item); obj.position.set(p.x, item.sy * 0.22, p.z); obj.rotation.y = item.rot; obj.scale.set(item.sx, item.sy, item.sz);
-    });
+    }, { castShadow: true, receiveShadow: true });
     addBatch(group, this.pebbleGeometry, this.pebbleMaterial, data.pebbles, (obj, item) => {
       const p = offset(item); obj.position.set(p.x, item.sy * 0.075, p.z); obj.rotation.y = item.rot; obj.scale.set(item.sx, item.sy, item.sz);
     });
     addBatch(group, this.bushGeometry, this.bushMaterial, data.bushes, (obj, item) => {
       const p = offset(item); obj.position.set(p.x, 0.22 * item.scale, p.z); obj.rotation.y = item.rot; obj.scale.set(item.scale * 1.25, item.scale * 0.8, item.scale);
-    });
+    }, { castShadow: true, receiveShadow: true });
     addBatch(group, this.flowerGeometry, this.flowerMaterial, data.flowers, (obj, item) => {
       const p = offset(item); obj.position.set(p.x, 0.08, p.z); obj.rotation.y = item.rot; obj.scale.setScalar(item.scale);
     });
