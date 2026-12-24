@@ -1,43 +1,69 @@
-# RIFT HUNTER — Infinite Map Foundation
+# RIFT HUNTER — Infinite Grass Map
 
-Repository khusus untuk pengembangan game top-down survival **RIFT HUNTER**.
+Fondasi lingkungan untuk game top-down survival dengan karakter bayangan dan musuh Slime.
 
-## Status awal
+## Fitur tahap map
 
-Repositori kosong telah diinisialisasi pada branch `main`. Fondasi map tahap 2 tersedia sebagai arsip ZIP terpisah di percakapan ini, tetapi arsip biner belum tersimpan di repository.
-
-## Isi paket tahap 2
-
-- Infinite chunk world dengan floating origin.
-- Tekstur rumput prosedural resolusi tinggi.
+- Dunia infinite berbasis chunk 32 × 32 unit.
+- Streaming 5 × 5 chunk di sekitar pemain.
+- Rebase/floating origin dan penggunaan ulang chunk yang masih relevan.
+- Tekstur rumput prosedural 1024 × 1024.
 - Rumpun rumput 3D, batu, kerikil, semak, dan bunga.
-- Zona spawn Verdant, Toxic, dan Charged.
-- Virtual joystick untuk kontrol sentuh.
-- Skrip pengujian logika lingkungan dan koordinat.
-- Dokumentasi arsitektur map.
+- Tiga keluarga zona spawn: Verdant, Toxic, dan Charged.
+- Data zona siap diintegrasikan dengan sistem spawn Slime.
+- Kamera orthographic top-down.
+- Keyboard dan joystick sentuh untuk Android.
+- HUD koordinat dunia, jumlah chunk aktif, dan zona spawn.
 
-## Menjalankan proyek setelah arsip diekstrak
+## Menjalankan secara lokal
 
-```bash
-npm install
-npm run dev
-```
-
-Untuk build produksi:
+Cara paling sederhana adalah memakai server web statis dari folder repository, misalnya:
 
 ```bash
-npm run build
+python -m http.server 8000
 ```
 
-Untuk pemeriksaan:
+Lalu buka `http://localhost:8000`.
 
-```bash
-npm test
+Three.js 0.180.0 dimuat dari jsDelivr melalui import map, jadi koneksi internet diperlukan.
+
+## Kontrol
+
+- PC: WASD atau tombol panah.
+- Android: joystick layar kiri.
+- Zoom: scroll mouse/trackpad.
+- ZONA ON/OFF: tampilkan atau sembunyikan penanda spawn.
+- TENGAH: kembalikan karakter ke koordinat awal.
+
+## GitHub Pages
+
+Workflow deploy tersedia di `.github/workflows/pages.yml`.
+
+1. Buka **Settings → Pages** pada repository.
+2. Pilih **GitHub Actions** sebagai Build and deployment source.
+3. Push ke branch `main` atau jalankan workflow secara manual dari tab Actions.
+4. Setelah workflow berhasil, buka URL Pages yang ditampilkan GitHub.
+
+## Struktur
+
+```text
+.
+├── .github/workflows/
+│   ├── pages.yml
+│   └── validate.yml
+├── docs/
+│   └── ENVIRONMENT_MAP.md
+├── scripts/
+│   └── validate-source.mjs
+├── src/
+│   └── main.js
+├── index.html
+└── style.css
 ```
 
-## Roadmap
+## Tahap berikutnya
 
-1. Masukkan source code tahap 2 ke repository.
-2. Integrasikan Slime kecil, sedang, dan besar.
-3. Tambahkan AI pengejaran, collision, HP, damage, dan XP.
-4. Kembangkan variasi gelombang serta peningkatan kesulitan.
+1. Tambahkan model Slime kecil, sedang, dan besar.
+2. Hubungkan Slime ke zona spawn.
+3. Implementasikan AI pengejaran, HP, collision, dan respawn.
+4. Buat gelombang musuh dan scaling kesulitan.
