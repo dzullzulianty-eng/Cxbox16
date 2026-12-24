@@ -18,7 +18,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: \${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -27,8 +27,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate source before deployment
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate source
         run: npm run check
+      - name: Build web preview
+        run: npm run build
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
@@ -36,7 +40,7 @@ jobs:
       - name: Upload static site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
