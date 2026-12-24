@@ -608,7 +608,7 @@ function animate() {
 function boot() {
   try {
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x789765); scene.fog = new THREE.Fog(0x789765, 55, 105);
-    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
     const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.15 : CONFIG.maxPixelRatio));
     renderer.setSize(ui.canvas.clientWidth, ui.canvas.clientHeight, false);
