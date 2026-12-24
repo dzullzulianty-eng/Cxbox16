@@ -1,27 +1,43 @@
-# Android Landscape Test App
+# Android Portrait Test App
 
-RIFT HUNTER is packaged as a native Android application shell around a locally bundled Three.js game.
+The RIFT HUNTER Android test build uses a native Android WebView shell with portrait orientation locked.
 
-## App behavior
+## Device and rendering behavior
 
-- The app locks to landscape orientation in AndroidManifest.xml.
-- System bars are hidden using immersive fullscreen flags.
-- Screen stays awake while testing.
-- The Three.js runtime is bundled into the APK by Vite; the game does not fetch its engine from a CDN.
-- WebView loads local assets through AndroidX WebViewAssetLoader over the appassets HTTPS origin.
-- JavaScript and WebGL are enabled; file access is disabled.
-- App minimum Android version: API 23 (Android 6.0).
-- Debug package ID: com.rifthunter.survival.debug.
+- Android Activity: `screenOrientation="portrait"`.
+- Immersive fullscreen hides system bars during play.
+- Screen stays awake during testing.
+- Three.js 0.180.0 and game modules are bundled into the APK by Vite.
+- WebView serves local assets through AndroidX WebViewAssetLoader.
+- WebView file access is disabled.
+- Minimum Android version: API 23.
+- Debug package ID: `com.rifthunter.survival.debug`.
+
+## Mobile performance profile
+
+- Only a 3 × 3 chunk ring is active (9 chunks).
+- 112 grass tufts, 5 stones, 12 pebbles, 4 bushes and 5 flowers per chunk.
+- InstancedMesh batches repeated environment props.
+- Real-time shadow maps are disabled; a simple contact shadow keeps the player grounded.
+- Touch-device pixel ratio is capped at 1.15.
+- Terrain fog and the reduced chunk radius limit work outside the visible play area.
+
+## Character rig
+
+The player remains a dark shadow humanoid, but is now built from separate readable top-down parts:
+- hooded head and face mask;
+- two cyan glowing eyes;
+- torso and chest armor;
+- belt/rune and cloak tail;
+- left and right arms with hands;
+- two articulated legs and boots;
+- opposing arm/leg walk cycles and subtle idle breathing.
+
+The model uses primitive geometry and shared materials. It does not require downloading a character model.
 
 ## Build locally
 
-Prerequisites:
-- Node.js 22+
-- JDK 17
-- Android SDK platform 35 and build tools
-- Gradle 8.9
-
-Build web assets:
+Prerequisites: Node.js 22+, JDK 17, Android SDK platform 35 and Gradle 8.9.
 
 ```bash
 npm install
@@ -29,30 +45,25 @@ npm run check
 npm run build
 mkdir -p app/src/main/assets/www
 cp -R dist/. app/src/main/assets/www/
-```
-
-Build APK:
-
-```bash
 gradle --no-daemon :app:assembleDebug
 ```
 
-APK output:
+APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-`app/build/outputs/apk/debug/app-debug.apk`
+## GitHub Actions
 
-## Build from GitHub Actions
+The workflow **Build RIFT HUNTER Android Portrait Test APK** creates a debug APK and uploads artifact:
 
-The workflow `.github/workflows/android-debug.yml` builds a debug APK and uploads the APK as an artifact named `RIFT-HUNTER-Android-Landscape-Debug`. Open the latest successful run in the Actions tab and download the artifact.
+`RIFT-HUNTER-Android-Portrait-Debug`
 
-## Test controls
+Open the latest successful run in Actions and download the artifact ZIP, then extract the APK on Android.
 
-- Landscape orientation is enforced by the Android activity.
-- Left virtual joystick moves the shadow player.
-- The zone toggle displays or hides spawn-zone markers.
-- Center returns the player to world coordinate (0, 0).
-- Map coordinates and active chunk count are visible in the HUD.
+## Controls
 
-## Known scope of this test build
+- Hold and move the left virtual joystick to walk.
+- Toggle ZONA to show/hide spawn markers.
+- TENGAH resets world coordinates to (0,0).
 
-This is an environment/map test application. It includes the shadow player placeholder, infinite chunk terrain, vegetation, rocks, and spawn-zone markers/data. Slime models, combat, XP, and wave progression are not yet included.
+## Scope
+
+This build focuses on portrait camera, world streaming performance, and the shadow character. Slime combat, attacks, XP and wave progression remain future stages.
