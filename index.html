@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#17251b">
+  <meta name="description" content="RIFT HUNTER — infinite top-down grass environment with deterministic terrain chunks and slime spawn zones.">
+  <title>RIFT HUNTER — Infinite Map</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game-shell">
+    <div id="game-canvas" aria-label="Map rumput 3D dari kamera atas"></div>
+    <header class="hud-top">
+      <div class="brand">
+        <div class="brand-mark">RH</div>
+        <div><div class="eyebrow">SHADOW SLIME SURVIVAL</div><h1>INFINITE GRASS MAP</h1></div>
+      </div>
+      <div class="hud-right">
+        <div class="pill"><i class="live-dot"></i> WORLD STREAMING</div>
+        <div class="pill"><b id="chunk-count">25</b> CH <span>·</span> <b id="zone-count">0</b> ZONE</div>
+      </div>
+    </header>
+    <section class="position-panel" aria-live="polite">
+      <div class="panel-title">WORLD POSITION</div>
+      <div class="coords"><span id="coord-x">X 0.0</span><span id="coord-z">Z 0.0</span></div>
+      <div class="panel-foot"><i></i> AREA DIBUAT OTOMATIS</div>
+    </section>
+    <div class="zone-legend"><span><i class="verdant"></i>VERDANT</span><span><i class="toxic"></i>TOXIC</span><span><i class="charged"></i>CHARGED</span></div>
+    <div class="compass"><b>N</b><i></i></div>
+    <div class="desktop-hint">W A S D / TOMBOL PANAH UNTUK BERGERAK · SCROLL UNTUK ZOOM</div>
+    <div class="touch-controls"><div id="joystick" class="joystick"><div class="joystick-knob" id="joystick-knob"></div></div><span>GERAK</span></div>
+    <div class="actions">
+      <button id="zone-toggle" type="button" aria-pressed="true">◉ <span>ZONA ON</span></button>
+      <button id="center-button" type="button">◎ <span>TENGAH</span></button>
+      <div id="zoom-value">ZOOM 100%</div>
+    </div>
+    <div id="loading" class="loading"><div class="loading-logo">RH</div><b>MEMBANGUN DUNIA</b><div class="loading-bar"><i></i></div><span>Menyiapkan rumput HD, bebatuan, semak, dan zona spawn...</span></div>
+    <div id="error-panel" class="error-panel" hidden><b>Map tidak dapat dimuat.</b><span id="error-message">Periksa koneksi internet dan muat ulang halaman.</span></div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
