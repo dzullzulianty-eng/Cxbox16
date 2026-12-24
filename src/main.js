@@ -187,9 +187,9 @@ function createChunkData(cx, cz) {
     const point = randomPoint(random, CONFIG.chunkSize / 2 - 8.5);
     const kind = choose(random, ['verdant', 'toxic', 'charged']);
     const settings = {
-      verdant: { color: 0xa5e86b, allowed: ['green', 'yellow'], maxAlive: 5 },
-      toxic: { color: 0xbe83ef, allowed: ['purple', 'red'], maxAlive: 4 },
-      charged: { color: 0x73d9f7, allowed: ['blue', 'electric'], maxAlive: 4 },
+      verdant: { color: 0xa5e86b, allowedSlimeTypes: ['green', 'yellow'], maxAlive: 5, respawnSeconds: [7, 11] },
+      toxic: { color: 0xbe83ef, allowedSlimeTypes: ['purple', 'red'], maxAlive: 4, respawnSeconds: [9, 13] },
+      charged: { color: 0x73d9f7, allowedSlimeTypes: ['blue', 'electric'], maxAlive: 4, respawnSeconds: [8, 12] },
     }[kind];
     spawnZones.push({ ...point, kind, radius: CONFIG.spawnMinRadius + random() * (CONFIG.spawnMaxRadius - CONFIG.spawnMinRadius), ...settings });
   }
@@ -265,16 +265,40 @@ class InfiniteWorld {
     const cx = Math.floor((worldX + CONFIG.chunkSize / 2) / CONFIG.chunkSize);
     const cz = Math.floor((worldZ + CONFIG.chunkSize / 2) / CONFIG.chunkSize);
     if (cx === this.centerX && cz === this.centerZ) return;
+
+    // Rebase existing chunk groups instead of destroying/rebuilding all 25 chunks.
+    // This keeps terrain stable and avoids a large CPU spike at chunk boundaries.
+    const nextOriginX = cx * CONFIG.chunkSize;
+    const nextOriginZ = cz * CONFIG.chunkSize;
+    const shiftX = nextOriginX - this.originX;
+    const shiftZ = nextOriginZ - this.originZ;
     this.centerX = cx;
     this.centerZ = cz;
-    this.originX = cx * CONFIG.chunkSize;
-    this.originZ = cz * CONFIG.chunkSize;
-    for (const chunk of this.active.values()) this.disposeChunk(chunk);
-    this.active.clear();
+    this.originX = nextOriginX;
+    this.originZ = nextOriginZ;
+
+    if (shiftX !== 0 || shiftZ !== 0) {
+      for (const chunk of this.active.values()) {
+        chunk.group.position.x -= shiftX;
+        chunk.group.position.z -= shiftZ;
+      }
+    }
+
+    const required = new Set();
     for (let dz = -CONFIG.viewRadius; dz <= CONFIG.viewRadius; dz += 1) {
       for (let dx = -CONFIG.viewRadius; dx <= CONFIG.viewRadius; dx += 1) {
-        const chunk = this.createChunk(cx + dx, cz + dz);
-        this.active.set(`${cx + dx},${cz + dz}`, chunk);
+        const chunkX = cx + dx;
+        const chunkZ = cz + dz;
+        const key = `${chunkX},${chunkZ}`;
+        required.add(key);
+        if (!this.active.has(key)) this.active.set(key, this.createChunk(chunkX, chunkZ));
+      }
+    }
+
+    for (const [key, chunk] of this.active.entries()) {
+      if (!required.has(key)) {
+        this.disposeChunk(chunk);
+        this.active.delete(key);
       }
     }
   }
@@ -333,6 +357,38 @@ class InfiniteWorld {
 
   worldToLocal(x, z) { return { x: x - this.originX, z: z - this.originZ }; }
   get spawnZoneCount() { let count = 0; for (const c of this.active.values()) count += c.data.spawnZones.length; return count; }
+
+  getActiveSpawnZones() {
+    const zones = [];
+    for (const chunk of this.active.values()) {
+      chunk.data.spawnZones.forEach((zone, index) => zones.push({
+        ...zone,
+        id: `zone:${chunk.cx},${chunk.cz}:${index}`,
+        worldX: chunk.cx * CONFIG.chunkSize + zone.x,
+        worldZ: chunk.cz * CONFIG.chunkSize + zone.z,
+      }));
+    }
+    return zones;
+  }
+
+  findSpawnPoint(random = Math.random, minDistance = 0, maxDistance = Infinity) {
+    const candidates = this.getActiveSpawnZones().filter((zone) => {
+      const distance = Math.hypot(zone.worldX, zone.worldZ);
+      return distance >= minDistance && distance <= maxDistance;
+    });
+    if (!candidates.length) return null;
+    const zone = candidates[Math.floor(THREE.MathUtils.clamp(random(), 0, 0.999999) * candidates.length)];
+    const angle = random() * Math.PI * 2;
+    const distance = zone.radius * (0.18 + random() * 0.5);
+    return {
+      x: zone.worldX + Math.cos(angle) * distance,
+      z: zone.worldZ + Math.sin(angle) * distance,
+      zoneId: zone.id,
+      zoneKind: zone.kind,
+      allowedSlimeTypes: [...zone.allowedSlimeTypes],
+    };
+  }
+
   setZonesVisible(visible) {
     this.zonesVisible = visible;
     for (const chunk of this.active.values()) chunk.group.children.forEach((object) => { if (object.geometry?.type === 'CircleGeometry' || object.geometry?.type === 'TorusGeometry' || object.geometry?.type === 'OctahedronGeometry') object.visible = visible; });
