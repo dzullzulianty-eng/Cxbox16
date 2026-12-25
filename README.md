@@ -2,14 +2,14 @@
 
 RIFT HUNTER is a native Android Java environment prototype rendered with OpenGL ES 2.0 through Android's GLSurfaceView. It does not use Three.js, WebView, HTML, CSS, or a JavaScript runtime.
 
-## Current environment — Stage 6: Grounding, Contact Shadows & Soil
+## Current environment — Stage 7: Advanced Creekside Details
 
 - 84 × 84 world-space meadow with gently undulating procedural terrain.
 - 92 × 92 terrain grid with vertex normals and soft directional lighting.
 - 6,500 grass clusters, now three curved, tapered blades per clump with a four-triangle bend profile.
 - Muted forest-green grass bases, varied middle/tip shades, and restrained emission.
 - Broad gust plus fine leaf flutter calculated in the vertex shader.
-- 96 irregular low-poly stones, 190 broad-leaf shrub clusters, and 130 moss patches.
+- 96 irregular low-poly stones with one small moss fleck on each upper facet, 190 broad-leaf shrub clusters, and 130 ground-moss patches.
 - 32 layered conifers with tapered eight-sided trunks, subtle branch forks, irregular ten-sided canopy tiers, and fine procedural bark grooves.
 - 72 fern clusters with seven tapered fronds each.
 - 160 small flowers with restrained cyan, pale-lime, and warm pollen accents.
@@ -20,6 +20,7 @@ RIFT HUNTER is a native Android Java environment prototype rendered with OpenGL 
 - Vertex-gradient contact shadows under 32 trees, 96 stones, and 26 fallen logs.
 - Procedural fine soil grain and subtle broad soil color variation applied only to ground and shadow material.
 - Winding creek with 108 surface segments, two-tone shallow edges and a clearer center channel, 32 ripple streaks, and narrow wet gravel banks.
+- 176 small, irregular low-poly pebbles placed along both banks, outside the animated water surface and wet gravel strip.
 - Procedural moving reflection bands, subtle water glints, and separate edge/center water shading in the fragment shader.
 - 48 sparse floating spores, fine soil grain, and distance fog.
 - Portrait Android layout; drag to orbit and pinch to zoom.
@@ -35,6 +36,7 @@ A calm night meadow with natural dark greens, varied foliage, muted stones, and 
 - Rocks, shrubs, moss, trees, ferns, flowers, creek, wet banks, and ripples share one scenery buffer and one scenery draw call.
 - The main scene retains four draw groups: ground, scenery, grass, and spores.
 - Contact shadows are lightweight ground-hugging vertex-color fans inside the scenery batch; they are not dynamic shadow maps.
+- Creekside pebbles and rock-top moss flecks share the existing scenery VBO; Stage 7 adds 3,456 vertices without increasing the four scene draw groups.
 - Wind and water motion are shader-driven; CPU vertex arrays are not rebuilt every frame.
 - Vegetation placement metadata avoids overlap with major scenery, fallen logs, and the creek corridor.
 - Fallen logs, leaf litter, twigs, root flares, and contact shadows share the same scenery buffer; exact vertex reservations are checked at runtime.
