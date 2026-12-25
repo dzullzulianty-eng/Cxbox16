@@ -3,6 +3,7 @@ package com.rifthunter.survival;
 import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 import android.opengl.Matrix;
+import android.util.Log;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -19,11 +20,16 @@ import javax.microedition.khronos.opengles.GL10;
  * a shaded creek, soft fog and restrained particles. It deliberately contains no player or enemies.
  */
 public final class NeonMapRenderer implements GLSurfaceView.Renderer {
+    public interface FailureListener {
+        void onRendererFailure(String message);
+    }
+
+    private static final String LOG_TAG = "RiftHunterRenderer";
     private static final int FLOATS_PER_VERTEX = 11;
     private static final int STRIDE_BYTES = FLOATS_PER_VERTEX * 4;
     private static final float MAP_SIZE = 84f;
     private static final int TERRAIN_CELLS = 92;
-    private static final int GRASS_CLUMPS = 6500;
+    private static final int GRASS_CLUMPS = 4800;
     private static final int ROCK_COUNT = 96;
     private static final int SHRUB_COUNT = 190;
     private static final int MOSS_PATCH_COUNT = 130;
@@ -183,6 +189,8 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private int sporeTime;
 
     private long startTimeNanos;
+    private volatile boolean rendererReady;
+    private volatile FailureListener failureListener;
     private volatile float cameraYaw = 0.0f;
     private volatile float cameraPitch = 0.86f;
     private volatile float cameraDistance = 44f;
@@ -191,34 +199,76 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-        GLES20.glClearColor(0.025f, 0.043f, 0.033f, 1f);
-        GLES20.glEnable(GLES20.GL_DEPTH_TEST);
-        GLES20.glDepthFunc(GLES20.GL_LEQUAL);
-        GLES20.glDisable(GLES20.GL_CULL_FACE);
-        GLES20.glEnable(GLES20.GL_BLEND);
-        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        rendererReady = false;
+        try {
+            GLES20.glClearColor(0.025f, 0.043f, 0.033f, 1f);
+            GLES20.glEnable(GLES20.GL_DEPTH_TEST);
+            GLES20.glDepthFunc(GLES20.GL_LEQUAL);
+            GLES20.glDisable(GLES20.GL_CULL_FACE);
+            GLES20.glEnable(GLES20.GL_BLEND);
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
 
-        terrainProgram = createProgram(TERRAIN_VERTEX, TERRAIN_FRAGMENT);
-        sporeProgram = createProgram(SPORE_VERTEX, SPORE_FRAGMENT);
+            terrainProgram = createProgram(TERRAIN_VERTEX, TERRAIN_FRAGMENT);
+            sporeProgram = createProgram(SPORE_VERTEX, SPORE_FRAGMENT);
 
-        aPosition = GLES20.glGetAttribLocation(terrainProgram, "aPosition");
-        aNormal = GLES20.glGetAttribLocation(terrainProgram, "aNormal");
-        aColor = GLES20.glGetAttribLocation(terrainProgram, "aColor");
-        aWind = GLES20.glGetAttribLocation(terrainProgram, "aWind");
-        aGlow = GLES20.glGetAttribLocation(terrainProgram, "aGlow");
-        uMvp = GLES20.glGetUniformLocation(terrainProgram, "uMvp");
-        uCameraPos = GLES20.glGetUniformLocation(terrainProgram, "uCameraPos");
-        uTime = GLES20.glGetUniformLocation(terrainProgram, "uTime");
+            aPosition = GLES20.glGetAttribLocation(terrainProgram, "aPosition");
+            aNormal = GLES20.glGetAttribLocation(terrainProgram, "aNormal");
+            aColor = GLES20.glGetAttribLocation(terrainProgram, "aColor");
+            aWind = GLES20.glGetAttribLocation(terrainProgram, "aWind");
+            aGlow = GLES20.glGetAttribLocation(terrainProgram, "aGlow");
+            uMvp = GLES20.glGetUniformLocation(terrainProgram, "uMvp");
+            uCameraPos = GLES20.glGetUniformLocation(terrainProgram, "uCameraPos");
+            uTime = GLES20.glGetUniformLocation(terrainProgram, "uTime");
 
-        sporePosition = GLES20.glGetAttribLocation(sporeProgram, "aPosition");
-        sporeMvp = GLES20.glGetUniformLocation(sporeProgram, "uMvp");
-        sporeTime = GLES20.glGetUniformLocation(sporeProgram, "uTime");
+            sporePosition = GLES20.glGetAttribLocation(sporeProgram, "aPosition");
+            sporeMvp = GLES20.glGetUniformLocation(sporeProgram, "uMvp");
+            sporeTime = GLES20.glGetUniformLocation(sporeProgram, "uTime");
 
-        buildGround();
-        buildScenery();
-        buildGrass();
-        buildSpores();
-        startTimeNanos = System.nanoTime();
+            validateRequiredLocations();
+
+            buildGround();
+            buildScenery();
+            buildGrass();
+            buildSpores();
+            startTimeNanos = System.nanoTime();
+            rendererReady = true;
+            Log.i(LOG_TAG, "OpenGL ES 2.0 renderer initialized. Grass clumps=" + GRASS_CLUMPS
+                    + ", scenery vertices=" + sceneryVertexCount
+                    + ", grass vertices=" + grassVertexCount + ".");
+        } catch (RuntimeException error) {
+            reportInitializationFailure("OpenGL initialization failed", error);
+        } catch (OutOfMemoryError error) {
+            reportInitializationFailure("Not enough memory to initialize the scene", error);
+        }
+    }
+
+    public void setFailureListener(FailureListener listener) {
+        failureListener = listener;
+    }
+
+    private void reportInitializationFailure(String stage, Throwable error) {
+        rendererReady = false;
+        String detail = error.getMessage();
+        String message = stage + (detail == null || detail.trim().isEmpty()
+                ? "" : ": " + detail);
+        Log.e(LOG_TAG, message, error);
+        FailureListener listener = failureListener;
+        if (listener != null) {
+            listener.onRendererFailure(message);
+        }
+    }
+
+    private void validateRequiredLocations() {
+        if (aPosition < 0 || aNormal < 0 || aColor < 0 || aWind < 0 || aGlow < 0) {
+            throw new IllegalStateException("A required terrain shader attribute is unavailable.");
+        }
+        if (sporePosition < 0) {
+            throw new IllegalStateException("The spore shader attribute is unavailable.");
+        }
+        if (uMvp < 0 || uCameraPos < 0 || uTime < 0
+                || sporeMvp < 0 || sporeTime < 0) {
+            throw new IllegalStateException("A required shader uniform is unavailable.");
+        }
     }
 
     @Override
@@ -232,6 +282,12 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onDrawFrame(GL10 gl) {
+        if (!rendererReady) {
+            GLES20.glClearColor(0.030f, 0.022f, 0.030f, 1f);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+            return;
+        }
+
         float time = (System.nanoTime() - startTimeNanos) / 1_000_000_000f;
         updateCamera();
 
@@ -1528,6 +1584,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, sporeVbo);
         GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, points.length * 4,
                 sporeBuffer, GLES20.GL_STATIC_DRAW);
+        checkGlError("buildSpores");
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
     }
 
@@ -1601,25 +1658,75 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     }
 
     private int uploadFloatBuffer(float[] data, int usage) {
+        if (data == null || data.length == 0) {
+            throw new IllegalArgumentException("Cannot upload an empty vertex buffer.");
+        }
+        long byteCount = (long) data.length * 4L;
+        if (byteCount > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Vertex buffer exceeds the GLES2 byte limit.");
+        }
+
         int[] ids = new int[1];
         GLES20.glGenBuffers(1, ids, 0);
+        if (ids[0] == 0) {
+            throw new IllegalStateException("OpenGL could not allocate a vertex buffer.");
+        }
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, ids[0]);
-        FloatBuffer buffer = makeFloatBuffer(data);
-        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, data.length * 4, buffer, usage);
-        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+        try {
+            FloatBuffer buffer = makeFloatBuffer(data);
+            GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER, (int) byteCount, buffer, usage);
+            checkGlError("uploadFloatBuffer");
+        } catch (RuntimeException error) {
+            GLES20.glDeleteBuffers(1, ids, 0);
+            throw error;
+        } catch (OutOfMemoryError error) {
+            GLES20.glDeleteBuffers(1, ids, 0);
+            throw error;
+        } finally {
+            GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
+        }
         return ids[0];
     }
 
+    private static void checkGlError(String operation) {
+        int error = GLES20.glGetError();
+        if (error != GLES20.GL_NO_ERROR) {
+            throw new IllegalStateException(operation + " failed with GLES error 0x"
+                    + Integer.toHexString(error) + ".");
+        }
+    }
+
     private int uploadShortBuffer(short[] data, int usage) {
+        if (data == null || data.length == 0) {
+            throw new IllegalArgumentException("Cannot upload an empty index buffer.");
+        }
+        long byteCount = (long) data.length * 2L;
+        if (byteCount > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("Index buffer exceeds the GLES2 byte limit.");
+        }
+
         int[] ids = new int[1];
         GLES20.glGenBuffers(1, ids, 0);
+        if (ids[0] == 0) {
+            throw new IllegalStateException("OpenGL could not allocate an index buffer.");
+        }
         GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, ids[0]);
-        ShortBuffer buffer = ByteBuffer.allocateDirect(data.length * 2)
-                .order(ByteOrder.nativeOrder()).asShortBuffer();
-        buffer.put(data).position(0);
-        GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, data.length * 2,
-                buffer, usage);
-        GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0);
+        try {
+            ShortBuffer buffer = ByteBuffer.allocateDirect((int) byteCount)
+                    .order(ByteOrder.nativeOrder()).asShortBuffer();
+            buffer.put(data).position(0);
+            GLES20.glBufferData(GLES20.GL_ELEMENT_ARRAY_BUFFER, (int) byteCount,
+                    buffer, usage);
+            checkGlError("uploadShortBuffer");
+        } catch (RuntimeException error) {
+            GLES20.glDeleteBuffers(1, ids, 0);
+            throw error;
+        } catch (OutOfMemoryError error) {
+            GLES20.glDeleteBuffers(1, ids, 0);
+            throw error;
+        } finally {
+            GLES20.glBindBuffer(GLES20.GL_ELEMENT_ARRAY_BUFFER, 0);
+        }
         return ids[0];
     }
 
@@ -1665,8 +1772,21 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     private static int createProgram(String vertexSource, String fragmentSource) {
         int vertex = compileShader(GLES20.GL_VERTEX_SHADER, vertexSource);
-        int fragment = compileShader(GLES20.GL_FRAGMENT_SHADER, fragmentSource);
+        int fragment;
+        try {
+            fragment = compileShader(GLES20.GL_FRAGMENT_SHADER, fragmentSource);
+        } catch (RuntimeException error) {
+            GLES20.glDeleteShader(vertex);
+            throw error;
+        }
+
         int program = GLES20.glCreateProgram();
+        if (program == 0) {
+            GLES20.glDeleteShader(vertex);
+            GLES20.glDeleteShader(fragment);
+            throw new IllegalStateException("OpenGL could not create a shader program.");
+        }
+
         GLES20.glAttachShader(program, vertex);
         GLES20.glAttachShader(program, fragment);
         GLES20.glLinkProgram(program);
@@ -1675,6 +1795,8 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         if (status[0] == 0) {
             String log = GLES20.glGetProgramInfoLog(program);
             GLES20.glDeleteProgram(program);
+            GLES20.glDeleteShader(vertex);
+            GLES20.glDeleteShader(fragment);
             throw new IllegalStateException("Shader link failed: " + log);
         }
         GLES20.glDeleteShader(vertex);
@@ -1684,6 +1806,9 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     private static int compileShader(int type, String source) {
         int shader = GLES20.glCreateShader(type);
+        if (shader == 0) {
+            throw new IllegalStateException("OpenGL could not allocate a shader object.");
+        }
         GLES20.glShaderSource(shader, source);
         GLES20.glCompileShader(shader);
         int[] status = new int[1];
