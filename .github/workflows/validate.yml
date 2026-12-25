@@ -80,7 +80,21 @@ jobs:
           grep -q 'private boolean isNearSceneryRange' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'private static float streamCenterX' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Scenery buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float flowMask=step(0.5,-aWind)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'TREE_ROOT_VERTICES_PER_TREE = 36' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'TREE_SHADOW_WEDGES = 12' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'ROCK_SHADOW_WEDGES = 8' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'LOG_SHADOW_WEDGES = 12' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'private int appendSoftGroundShadow' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'groundMask=step(1.5,-aWind)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'vGround=groundMask' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float soilHash=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Six low root buttresses' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'soft offset contact shadow' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'TREE_COUNT \* TREE_ROOT_VERTICES_PER_TREE' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -Fq 'TREE_COUNT * TREE_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -Fq 'ROCK_COUNT * ROCK_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -Fq 'FALLEN_LOG_COUNT * LOG_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float flowMask=step(0.5,-aWind)*(1.0-groundMask)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'android:glEsVersion="0x00020000"' app/src/main/AndroidManifest.xml
           ! grep -R -n -E 'android\.webkit|WebView|MapWorkspaceView|PlaneGeometry|AircraftPlayer|nos-button' app/src/main/java app/src/main/AndroidManifest.xml app/build.gradle
 
