@@ -15,8 +15,8 @@ import javax.microedition.khronos.opengles.GL10;
 
 /**
  * Lightweight native OpenGL ES 2.0 renderer for the NEON VERDANT map.
- * The scene contains procedural terrain, calm green grass, soft fog and
- * restrained floating spores. It deliberately contains no player or enemies.
+ * The scene contains procedural terrain, layered vegetation, a shaded creek,
+ * soft fog and restrained particles. It deliberately contains no player or enemies.
  */
 public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int FLOATS_PER_VERTEX = 11;
@@ -31,6 +31,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int FERN_COUNT = 72;
     private static final int FLOWER_COUNT = 160;
     private static final int STREAM_SEGMENTS = 108;
+    private static final int STREAM_BANK_VERTICES_PER_SEGMENT = 12;
     private static final int STREAM_RIPPLE_COUNT = 32;
     private static final int SPORE_COUNT = 48;
 
@@ -46,19 +47,23 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             "varying vec3 vColor;\n" +
             "varying float vFog;\n" +
             "varying float vGlow;\n" +
+            "varying float vWater;\n" +
             "varying vec3 vWorldPos;\n" +
             "void main(){\n" +
             " vec3 p=aPosition;\n" +
-            " float breeze=sin(uTime*1.05+p.x*0.23+p.z*0.19)*0.045*max(aWind,0.0);\n" +
-            " p.x+=breeze; p.z+=breeze*0.38;\n" +
+            " float broadGust=sin(uTime*0.78+p.x*0.11+p.z*0.13)*0.030;\n" +
+            " float leafFlutter=sin(uTime*1.34+p.z*0.47+p.x*0.29)*0.010;\n" +
+            " float breeze=(broadGust+leafFlutter)*max(aWind,0.0);\n" +
+            " p.x+=breeze; p.z+=breeze*0.42;\n" +
             " float flowMask=step(0.5,-aWind);\n" +
-            " p.y+=sin(uTime*1.7+p.x*1.35+p.z*1.9)*0.014*flowMask;\n" +
+            " p.y+=sin(uTime*1.55+p.x*1.35+p.z*1.9)*0.010*flowMask;\n" +
             " vec3 n=normalize(aNormal);\n" +
             " vec3 lightDir=normalize(vec3(-0.38,0.86,0.34));\n" +
             " float diffuse=max(dot(n,lightDir),0.0);\n" +
             " float lighting=0.50+diffuse*0.44;\n" +
             " vColor=aColor*lighting;\n" +
             " vGlow=aGlow;\n" +
+            " vWater=flowMask;\n" +
             " vWorldPos=p;\n" +
             " vFog=smoothstep(25.0,66.0,distance(p,uCameraPos));\n" +
             " gl_Position=uMvp*vec4(p,1.0);\n" +
@@ -66,16 +71,27 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     private static final String TERRAIN_FRAGMENT =
             "precision mediump float;\n" +
+            "uniform float uTime;\n" +
             "varying vec3 vColor;\n" +
             "varying float vFog;\n" +
             "varying float vGlow;\n" +
+            "varying float vWater;\n" +
             "varying vec3 vWorldPos;\n" +
             "void main(){\n" +
             " float grain=fract(sin(dot(floor(vWorldPos.xz*12.0),vec2(127.1,311.7)))*43758.5453);\n" +
             " float surfaceDetail=(grain-0.5)*0.018;\n" +
-            " vec3 softEmission=vec3(0.018,0.052,0.012)*vGlow;\n" +
+            " vec3 softEmission=vec3(0.010,0.026,0.008)*vGlow;\n" +
             " vec3 surfaceTint=vec3(surfaceDetail*0.62,surfaceDetail,surfaceDetail*0.70);\n" +
             " vec3 shaded=vColor+surfaceTint+softEmission;\n" +
+            " float waterMask=smoothstep(0.5,0.8,vWater);\n" +
+            " float waveA=sin(vWorldPos.x*2.4+vWorldPos.z*0.92+uTime*1.05);\n" +
+            " float waveB=sin(vWorldPos.z*3.7-vWorldPos.x*1.18-uTime*0.78);\n" +
+            " float fineRipple=0.5+0.5*sin(vWorldPos.x*5.1+vWorldPos.z*2.2+uTime*1.7);\n" +
+            " float glint=pow(max(0.0,waveA*waveB),5.0);\n" +
+            " float reflectedLight=glint*0.55+pow(fineRipple,10.0)*0.12;\n" +
+            " vec3 waterBase=vColor*vec3(0.70,0.95,1.03);\n" +
+            " vec3 waterDetail=vec3(0.010,0.030,0.035)*fineRipple+vec3(0.050,0.090,0.082)*reflectedLight;\n" +
+            " shaded=mix(shaded,waterBase+waterDetail,waterMask);\n" +
             " vec3 fogColor=vec3(0.035,0.070,0.052);\n" +
             " gl_FragColor=vec4(mix(shaded,fogColor,vFog),1.0);\n" +
             "}";
@@ -274,7 +290,8 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     }
 
     private void buildGrass() {
-        float[] vertices = new float[GRASS_CLUMPS * 2 * 6 * FLOATS_PER_VERTEX];
+        // Three bent, tapered blades per clump create a fuller but still cheap silhouette.
+        float[] vertices = new float[GRASS_CLUMPS * 3 * 12 * FLOATS_PER_VERTEX];
         int cursor = 0;
         Random random = new Random(0x4E454F4E56455244L);
         float half = MAP_SIZE * 0.5f - 0.7f;
@@ -288,51 +305,81 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                 z = (random.nextFloat() * 2f - 1f) * half;
                 attempts++;
             } while (attempts < 9 && isNearScenery(x, z));
-            float baseY = terrainHeight(x, z) + 0.012f;
-            float baseHeight = 0.18f + random.nextFloat() * 0.27f;
-            float width = 0.025f + random.nextFloat() * 0.025f;
-            float tone = random.nextFloat();
 
-            for (int crossed = 0; crossed < 2; crossed++) {
-                float angle = random.nextFloat() * 6.2831853f + crossed * 1.5707963f;
+            float baseY = terrainHeight(x, z) + 0.012f;
+            float clumpHeight = 0.21f + random.nextFloat() * 0.24f;
+            float tone = random.nextFloat();
+            float baseR = 0.070f + tone * 0.034f;
+            float baseG = 0.205f + tone * 0.085f;
+            float baseB = 0.046f + tone * 0.030f;
+            float midR = baseR * 1.10f;
+            float midG = baseG * 1.14f;
+            float midB = baseB * 1.08f;
+            float tipR = 0.105f + tone * 0.045f;
+            float tipG = 0.335f + tone * 0.095f;
+            float tipB = 0.060f + tone * 0.035f;
+
+            float baseAngle = random.nextFloat() * 6.2831853f;
+            for (int blade = 0; blade < 3; blade++) {
+                float angle = baseAngle + blade * 2.0943951f
+                        + (random.nextFloat() - 0.5f) * 0.36f;
                 float dirX = (float) Math.cos(angle);
                 float dirZ = (float) Math.sin(angle);
                 float sideX = -dirZ;
                 float sideZ = dirX;
-                float lean = 0.025f + random.nextFloat() * 0.075f;
+                float bladeHeight = clumpHeight * (0.78f + random.nextFloat() * 0.34f);
+                float width = 0.020f + random.nextFloat() * 0.020f;
+                float lean = 0.055f + random.nextFloat() * 0.12f;
+
+                float midX = x + dirX * lean * 0.43f;
+                float midZ = z + dirZ * lean * 0.43f;
                 float topX = x + dirX * lean;
                 float topZ = z + dirZ * lean;
-                float topWidth = width * 0.10f;
-                float nx = dirX;
-                float nz = dirZ;
+                float midY = baseY + bladeHeight * 0.58f;
+                float topY = baseY + bladeHeight;
+                float midWidth = width * (0.60f + random.nextFloat() * 0.10f);
+                float topWidth = width * 0.055f;
 
-                float baseR = 0.095f + tone * 0.035f;
-                float baseG = 0.27f + tone * 0.10f;
-                float baseB = 0.070f + tone * 0.025f;
-                float tipR = 0.16f + tone * 0.045f;
-                float tipG = 0.47f + tone * 0.13f;
-                float tipB = 0.085f + tone * 0.035f;
+                float baseLX = x - sideX * width;
+                float baseLZ = z - sideZ * width;
+                float baseRX = x + sideX * width;
+                float baseRZ = z + sideZ * width;
+                float midLX = midX - sideX * midWidth;
+                float midLZ = midZ - sideZ * midWidth;
+                float midRX = midX + sideX * midWidth;
+                float midRZ = midZ + sideZ * midWidth;
+                float topLX = topX - sideX * topWidth;
+                float topLZ = topZ - sideZ * topWidth;
+                float topRX = topX + sideX * topWidth;
+                float topRZ = topZ + sideZ * topWidth;
 
-                float lx = x - sideX * width;
-                float lz = z - sideZ * width;
-                float rx = x + sideX * width;
-                float rz = z + sideZ * width;
-                float tlx = topX - sideX * topWidth;
-                float tlz = topZ - sideZ * topWidth;
-                float trx = topX + sideX * topWidth;
-                float trz = topZ + sideZ * topWidth;
-                float topY = baseY + baseHeight;
-
-                cursor = putVertex(vertices, cursor, lx, baseY, lz, nx, 0.2f, nz, baseR, baseG, baseB, 0f, 0.12f);
-                cursor = putVertex(vertices, cursor, rx, baseY, rz, nx, 0.2f, nz, baseR, baseG, baseB, 0f, 0.12f);
-                cursor = putVertex(vertices, cursor, tlx, topY, tlz, nx, 0.2f, nz, tipR, tipG, tipB, 1f, 0.82f);
-                cursor = putVertex(vertices, cursor, tlx, topY, tlz, nx, 0.2f, nz, tipR, tipG, tipB, 1f, 0.82f);
-                cursor = putVertex(vertices, cursor, rx, baseY, rz, nx, 0.2f, nz, baseR, baseG, baseB, 0f, 0.12f);
-                cursor = putVertex(vertices, cursor, trx, topY, trz, nx, 0.2f, nz, tipR, tipG, tipB, 1f, 0.82f);
+                float nx = dirX * 0.72f;
+                float nz = dirZ * 0.72f;
+                cursor = appendTriangle(vertices, cursor,
+                        baseLX, baseY, baseLZ, baseRX, baseY, baseRZ,
+                        midLX, midY, midLZ, nx, 0.34f, nz,
+                        baseR, baseG, baseB, 0.08f, 0.015f);
+                cursor = appendTriangle(vertices, cursor,
+                        baseRX, baseY, baseRZ, midRX, midY, midRZ,
+                        midLX, midY, midLZ, nx, 0.34f, nz,
+                        midR, midG, midB, 0.28f, 0.035f);
+                cursor = appendTriangle(vertices, cursor,
+                        midLX, midY, midLZ, midRX, midY, midRZ,
+                        topLX, topY, topLZ, nx, 0.34f, nz,
+                        midR, midG, midB, 0.56f, 0.065f);
+                cursor = appendTriangle(vertices, cursor,
+                        midRX, midY, midRZ, topRX, topY, topRZ,
+                        topLX, topY, topLZ, nx, 0.34f, nz,
+                        tipR, tipG, tipB, 0.88f, 0.12f);
             }
         }
 
         grassVertexCount = cursor / FLOATS_PER_VERTEX;
+        if (cursor != vertices.length) {
+            throw new IllegalStateException("Grass buffer size mismatch: wrote "
+                    + grassVertexCount + " vertices, reserved "
+                    + (vertices.length / FLOATS_PER_VERTEX) + ".");
+        }
         grassVbo = uploadFloatBuffer(vertices, GLES20.GL_STATIC_DRAW);
     }
 
@@ -345,10 +392,11 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                 ROCK_COUNT * 8 * 9
                         + SHRUB_COUNT * 5 * 6
                         + MOSS_PATCH_COUNT * 6 * 3
-                        + TREE_COUNT * 108
+                        + TREE_COUNT * 150
                         + FERN_COUNT * 42
                         + FLOWER_COUNT * 30
                         + STREAM_SEGMENTS * 6
+                        + STREAM_SEGMENTS * STREAM_BANK_VERTICES_PER_SEGMENT
                         + STREAM_RIPPLE_COUNT * 6;
         float[] vertices = new float[vertexCapacity * FLOATS_PER_VERTEX];
         int cursor = 0;
@@ -525,7 +573,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         }
 
 
-        // Tall layered conifers form a distant forest line without filling the center.
+        // Natural conifers: tapered bark, two low branch forks, and irregular foliage tiers.
         int treeAvoidStart = ROCK_COUNT + SHRUB_COUNT;
         int placedTrees = 0;
         for (int tree = 0; tree < TREE_COUNT; tree++) {
@@ -548,17 +596,16 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             int avoidIndex = treeAvoidStart + tree;
             sceneryAvoidX[avoidIndex] = x;
             sceneryAvoidZ[avoidIndex] = z;
-            sceneryAvoidRadius[avoidIndex] = 1.25f * treeScale + 0.38f;
+            sceneryAvoidRadius[avoidIndex] = 1.40f * treeScale + 0.40f;
             placedTrees++;
 
-            // Six-sided tapered trunk, shaded as muted bark rather than bright brown.
-            float trunkRadius = 0.12f * treeScale;
-            float trunkTopRadius = trunkRadius * 0.66f;
-            float trunkHeight = treeHeight * 0.58f;
+            float trunkRadius = 0.13f * treeScale;
+            float trunkTopRadius = trunkRadius * 0.58f;
+            float trunkHeight = treeHeight * 0.62f;
             float trunkTone = 0.88f + random.nextFloat() * 0.24f;
-            for (int side = 0; side < 6; side++) {
-                float a0 = side * (6.2831853f / 6f);
-                float a1 = (side + 1) * (6.2831853f / 6f);
+            for (int side = 0; side < 8; side++) {
+                float a0 = side * (6.2831853f / 8f);
+                float a1 = (side + 1) * (6.2831853f / 8f);
                 float x0 = x + (float) Math.cos(a0) * trunkRadius;
                 float z0 = z + (float) Math.sin(a0) * trunkRadius;
                 float x1 = x + (float) Math.cos(a1) * trunkRadius;
@@ -569,52 +616,89 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                 float tz1 = z + (float) Math.sin(a1) * trunkTopRadius;
                 float nx = (float) Math.cos((a0 + a1) * 0.5f);
                 float nz = (float) Math.sin((a0 + a1) * 0.5f);
-                float barkShade = trunkTone * (0.82f + random.nextFloat() * 0.22f);
+                float barkShade = trunkTone * (0.80f + random.nextFloat() * 0.24f);
                 cursor = appendTriangle(vertices, cursor,
                         x0, baseY, z0, x1, baseY, z1,
                         tx0, baseY + trunkHeight, tz0,
-                        nx, 0.28f, nz,
-                        0.105f * barkShade, 0.082f * barkShade, 0.055f * barkShade,
-                        0.025f, 0.005f);
+                        nx, 0.30f, nz,
+                        0.090f * barkShade, 0.068f * barkShade, 0.046f * barkShade,
+                        0.018f, 0.002f);
                 cursor = appendTriangle(vertices, cursor,
                         x1, baseY, z1, tx1, baseY + trunkHeight, tz1,
                         tx0, baseY + trunkHeight, tz0,
-                        nx, 0.28f, nz,
-                        0.095f * barkShade, 0.076f * barkShade, 0.052f * barkShade,
-                        0.025f, 0.005f);
+                        nx, 0.30f, nz,
+                        0.078f * barkShade, 0.060f * barkShade, 0.042f * barkShade,
+                        0.018f, 0.002f);
             }
 
-            // Three overlapping foliage tiers create a readable conifer silhouette.
+            // Two irregular branch forks break the plain trunk silhouette.
+            for (int branch = 0; branch < 2; branch++) {
+                float angle = random.nextFloat() * 6.2831853f;
+                float dirX = (float) Math.cos(angle);
+                float dirZ = (float) Math.sin(angle);
+                float sideX = -dirZ;
+                float sideZ = dirX;
+                float branchY = baseY + trunkHeight * (0.54f + branch * 0.20f);
+                float reach = treeScale * (0.48f + random.nextFloat() * 0.18f);
+                float branchTipX = x + dirX * reach;
+                float branchTipZ = z + dirZ * reach;
+                float branchTipY = branchY + reach * 0.56f;
+                float branchWidth = 0.045f * treeScale;
+                float branchMidX = (x + branchTipX) * 0.5f;
+                float branchMidZ = (z + branchTipZ) * 0.5f;
+                float branchMidY = (branchY + branchTipY) * 0.5f;
+                float nx = dirX * 0.48f;
+                float nz = dirZ * 0.48f;
+                cursor = appendTriangle(vertices, cursor,
+                        x - sideX * branchWidth, branchY, z - sideZ * branchWidth,
+                        x + sideX * branchWidth, branchY, z + sideZ * branchWidth,
+                        branchTipX, branchTipY, branchTipZ,
+                        nx, 0.72f, nz,
+                        0.080f, 0.115f, 0.052f, 0.12f, 0.006f);
+                cursor = appendTriangle(vertices, cursor,
+                        x - sideX * branchWidth, branchY, z - sideZ * branchWidth,
+                        branchTipX, branchTipY, branchTipZ,
+                        branchMidX + sideX * branchWidth * 0.62f,
+                        branchMidY + branchWidth, branchMidZ + sideZ * branchWidth * 0.62f,
+                        nx, 0.72f, nz,
+                        0.060f, 0.095f, 0.045f, 0.12f, 0.006f);
+            }
+
+            // Three asymmetric 10-sided foliage tiers create softer, broken edges.
             for (int tier = 0; tier < 3; tier++) {
-                float tierBase = baseY + treeHeight * (0.19f + tier * 0.225f);
-                float tierHeight = treeHeight * (0.52f - tier * 0.055f);
-                float canopyRadius = treeScale * (1.02f - tier * 0.22f);
-                float apexX = x + (random.nextFloat() - 0.5f) * 0.10f * treeScale;
-                float apexZ = z + (random.nextFloat() - 0.5f) * 0.10f * treeScale;
+                float tierBase = baseY + treeHeight * (0.18f + tier * 0.225f);
+                float tierHeight = treeHeight * (0.51f - tier * 0.055f);
+                float canopyRadius = treeScale * (1.08f - tier * 0.23f);
+                float apexX = x + (random.nextFloat() - 0.5f) * 0.15f * treeScale;
+                float apexZ = z + (random.nextFloat() - 0.5f) * 0.15f * treeScale;
                 float apexY = tierBase + tierHeight;
-                for (int side = 0; side < 8; side++) {
-                    float angle0 = side * (6.2831853f / 8f);
-                    float angle1 = (side + 1) * (6.2831853f / 8f);
-                    float irregular0 = 0.90f + random.nextFloat() * 0.18f;
-                    float irregular1 = 0.90f + random.nextFloat() * 0.18f;
+                float phase = random.nextFloat() * 6.2831853f;
+                for (int side = 0; side < 10; side++) {
+                    float angle0 = phase + side * (6.2831853f / 10f);
+                    float angle1 = phase + (side + 1) * (6.2831853f / 10f);
+                    float irregular0 = 0.82f + random.nextFloat() * 0.34f;
+                    float irregular1 = 0.82f + random.nextFloat() * 0.34f;
                     float x0 = x + (float) Math.cos(angle0) * canopyRadius * irregular0;
                     float z0 = z + (float) Math.sin(angle0) * canopyRadius * irregular0;
                     float x1 = x + (float) Math.cos(angle1) * canopyRadius * irregular1;
                     float z1 = z + (float) Math.sin(angle1) * canopyRadius * irregular1;
+                    float y0 = tierBase + (random.nextFloat() - 0.5f) * 0.12f * treeScale;
+                    float y1 = tierBase + (random.nextFloat() - 0.5f) * 0.12f * treeScale;
                     float middle = (angle0 + angle1) * 0.5f;
-                    float shade = 0.82f + random.nextFloat() * 0.27f;
-                    float tierTint = 1f - tier * 0.055f;
+                    float shade = 0.76f + random.nextFloat() * 0.34f;
+                    float tierTint = 1f - tier * 0.075f;
                     cursor = appendTriangle(vertices, cursor,
-                            x0, tierBase, z0, x1, tierBase, z1,
+                            x0, y0, z0, x1, y1, z1,
                             apexX, apexY, apexZ,
-                            (float) Math.cos(middle) * 0.62f, 0.48f,
-                            (float) Math.sin(middle) * 0.62f,
-                            0.045f * shade, 0.165f * shade * tierTint,
-                            0.065f * shade,
-                            0.20f + tier * 0.035f, 0.045f + tier * 0.012f);
+                            (float) Math.cos(middle) * 0.58f, 0.52f,
+                            (float) Math.sin(middle) * 0.58f,
+                            0.032f * shade, 0.128f * shade * tierTint,
+                            0.050f * shade, 0.12f + tier * 0.025f,
+                            0.018f + tier * 0.008f);
                 }
             }
         }
+
 
         // Ferns occupy open patches beside the stream and under the tree line.
         int fernAvoidStart = treeAvoidStart + TREE_COUNT;
@@ -788,6 +872,47 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                     0f, 1f, 0f,
                     0.030f * waterShade, 0.155f * waterShade, 0.165f * waterShade,
                     -1f, 0.11f);
+
+            // Subtle wet gravel bands connect the stream to the surrounding soil.
+            float bankWidth = 0.22f + 0.05f * (float) Math.sin(segment * 0.37f);
+            float olx0 = centerX0 - perpX * (halfWidth + bankWidth);
+            float olz0 = z0 - perpZ * (halfWidth + bankWidth);
+            float orx0 = centerX0 + perpX * (halfWidth + bankWidth);
+            float orz0 = z0 + perpZ * (halfWidth + bankWidth);
+            float olx1 = centerX1 - perpX * (halfWidth + bankWidth);
+            float olz1 = z1 - perpZ * (halfWidth + bankWidth);
+            float orx1 = centerX1 + perpX * (halfWidth + bankWidth);
+            float orz1 = z1 + perpZ * (halfWidth + bankWidth);
+            float oil0 = terrainHeight(olx0, olz0) + 0.014f;
+            float oir0 = terrainHeight(orx0, orz0) + 0.014f;
+            float oil1 = terrainHeight(olx1, olz1) + 0.014f;
+            float oir1 = terrainHeight(orx1, orz1) + 0.014f;
+            float wetShade = 0.84f + random.nextFloat() * 0.22f;
+            float bankR = 0.060f * wetShade;
+            float bankG = 0.085f * wetShade;
+            float bankB = 0.073f * wetShade;
+
+            cursor = appendTriangle(vertices, cursor,
+                    olx0, oil0, olz0, lx0, terrainHeight(lx0, lz0) + 0.022f, lz0,
+                    olx1, oil1, olz1, 0.04f, 0.98f, 0.08f,
+                    bankR, bankG, bankB, 0f, 0.002f);
+            cursor = appendTriangle(vertices, cursor,
+                    lx0, terrainHeight(lx0, lz0) + 0.022f, lz0,
+                    lx1, terrainHeight(lx1, lz1) + 0.022f, lz1,
+                    olx1, oil1, olz1, 0.04f, 0.98f, 0.08f,
+                    bankR * 0.92f, bankG * 0.95f, bankB * 1.02f, 0f, 0.002f);
+            cursor = appendTriangle(vertices, cursor,
+                    rx0, terrainHeight(rx0, rz0) + 0.022f, rz0,
+                    orx0, oir0, orz0,
+                    rx1, terrainHeight(rx1, rz1) + 0.022f, rz1,
+                    0.04f, 0.98f, 0.08f,
+                    bankR * 0.96f, bankG * 0.98f, bankB, 0f, 0.002f);
+            cursor = appendTriangle(vertices, cursor,
+                    rx1, terrainHeight(rx1, rz1) + 0.022f, rz1,
+                    orx0, oir0, orz0,
+                    orx1, oir1, orz1,
+                    0.04f, 0.98f, 0.08f,
+                    bankR, bankG, bankB * 0.95f, 0f, 0.002f);
         }
 
         for (int ripple = 0; ripple < STREAM_RIPPLE_COUNT; ripple++) {
