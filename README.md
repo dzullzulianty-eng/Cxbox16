@@ -2,36 +2,35 @@
 
 RIFT HUNTER is a native Android Java environment prototype rendered with OpenGL ES 2.0 through Android's GLSurfaceView. It does not use Three.js, WebView, HTML, CSS, or a JavaScript runtime.
 
-## Current environment — Stage 3
+## Current environment — Stage 4: Natural Material Polish
 
 - 84 × 84 world-space meadow with gently undulating procedural terrain.
 - 92 × 92 terrain grid with vertex normals and soft directional lighting.
-- 6,500 grass clusters with two crossed tapered blades per cluster.
-- Muted forest-green grass bases, restrained luminous tips, and shader-driven breeze.
-- 96 irregular low-poly stones with muted gray-green facets.
-- 190 broad-leaf ground shrub clusters.
-- 130 subtle moss patches.
-- 32 layered conifer trees forming a broken forest line around the meadow.
+- 6,500 grass clusters, now three curved, tapered blades per clump with a four-triangle bend profile.
+- Muted forest-green grass bases, varied middle/tip shades, and restrained emission.
+- Broad gust plus fine leaf flutter calculated in the vertex shader.
+- 96 irregular low-poly stones, 190 broad-leaf shrub clusters, and 130 moss patches.
+- 32 layered conifers with tapered eight-sided trunks, subtle branch forks, and irregular ten-sided canopy tiers.
 - 72 fern clusters with seven tapered fronds each.
 - 160 small flowers with restrained cyan, pale-lime, and warm pollen accents.
-- One winding creek built from 108 surface segments and 32 slim animated ripple streaks.
-- 48 sparse floating spores and fine procedural soil grain.
-- Soft distance fog and perspective camera.
+- Winding creek with 108 surface segments, 32 ripple streaks, and narrow wet gravel banks.
+- Procedural moving reflection bands and subtle water glints in the fragment shader.
+- 48 sparse floating spores, fine soil grain, and distance fog.
 - Portrait Android layout; drag to orbit and pinch to zoom.
 - No player, character, enemy, combat, or spawn system yet.
 
 ## Visual direction
 
-A calm night meadow with natural forest greens, dark moss, muted stones, and a narrow teal creek. Neon remains an accent on selected grass tips, flowers, and particles; the environment should stay readable rather than becoming a bright neon wash. Tree canopies are layered low-poly forms, not scanned or photogrammetric assets.
+A calm night meadow with natural dark greens, varied foliage, muted stones, and a narrow cool-toned creek. Neon is restrained to selected tips, flowers, and particles. Water uses layered teal shading and small moving highlights rather than a flat bright strip. Trees and grass remain low-poly procedural geometry; they are not scanned photorealistic assets.
 
 ## Performance architecture
 
-- Terrain, grass, and all static environmental details are uploaded as GPU vertex buffers.
-- Rocks, shrubs, moss, trees, ferns, flowers, creek surface, and ripples share one scenery buffer and one scenery draw call.
-- The main scene keeps four draw groups: ground, scenery, grass, and spores.
-- Wind and creek ripple displacement are calculated in the vertex shader; CPU vertex arrays are not rebuilt every frame.
-- Vegetation placement metadata prevents grass and new plants from being placed directly over major objects or the creek.
-- Scenery generation checks that the exact number of generated vertices matches the reserved buffer capacity before upload.
+- Terrain, grass, and environmental details use static GPU vertex buffers.
+- Rocks, shrubs, moss, trees, ferns, flowers, creek, wet banks, and ripples share one scenery buffer and one scenery draw call.
+- The main scene retains four draw groups: ground, scenery, grass, and spores.
+- Wind and water motion are shader-driven; CPU vertex arrays are not rebuilt every frame.
+- Vegetation placement metadata avoids overlap with major scenery and the creek corridor.
+- Grass and scenery generators verify exact vertex counts against reserved buffer capacity before upload.
 - No external runtime assets or network requests.
 
 ## Android build
@@ -57,10 +56,10 @@ Artifact: `RIFT-HUNTER-Neon-Verdant-Java-OpenGL-Debug`.
 
 ## Important test status
 
-A successful Gradle build confirms Java compilation and APK packaging. It does not prove that the GLSL shaders render correctly on every phone or that frame rate is stable on physical hardware. The creek, foliage movement, color balance, and touch camera still need visual testing on an Android device.
+A successful Gradle build confirms Java compilation and APK packaging. It does not prove that the GLSL shaders render correctly on every phone or that frame rate is stable on physical hardware. The new water highlights, leaf movement, tree silhouette, and grass density still need visual testing on a physical Android device.
 
 ## Next stages
 
-1. Inspect this environment build on a physical Android phone and tune foliage density, brightness, and creek visibility.
-2. Add terrain-region transitions and a second biome only after the current meadow is visually approved.
-3. Add gameplay actors and interactions only after the environment pass is stable.
+1. Check material readability, color balance, water-bank intersections, and frame pacing on device.
+2. Refine terrain transitions and add more natural ground cover after the material pass is approved.
+3. Add gameplay actors and interactions only after the environment is stable.
