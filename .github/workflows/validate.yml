@@ -51,7 +51,7 @@ jobs:
           grep -q 'TWIG_VERTICES_PER_OBJECT = 6' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Fallen logs rest naturally' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Small leaf litter breaks up' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'Small broken twigs' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'thin broken twigs' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'appendTriangleAdvanced' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'TREE_COUNT \* 150' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'STREAM_SEGMENTS \* STREAM_BANK_VERTICES_PER_SEGMENT' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
