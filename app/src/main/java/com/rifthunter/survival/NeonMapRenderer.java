@@ -37,6 +37,9 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int FALLEN_LOG_COUNT = 26;
     private static final int LEAF_LITTER_COUNT = 420;
     private static final int TWIG_COUNT = 110;
+    private static final int CREEK_PEBBLE_COUNT = 176;
+    private static final int CREEK_PEBBLE_VERTICES_PER_OBJECT = 18;
+    private static final int ROCK_MOSS_VERTICES_PER_ROCK = 3;
     private static final int LOG_VERTICES_PER_OBJECT = 96;
     private static final int LEAF_VERTICES_PER_OBJECT = 9;
     private static final int TWIG_VERTICES_PER_OBJECT = 6;
@@ -434,6 +437,8 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                         + STREAM_SEGMENTS * STREAM_WATER_VERTICES_PER_SEGMENT
                         + STREAM_SEGMENTS * STREAM_BANK_VERTICES_PER_SEGMENT
                         + STREAM_RIPPLE_COUNT * 6
+                        + CREEK_PEBBLE_COUNT * CREEK_PEBBLE_VERTICES_PER_OBJECT
+                        + ROCK_COUNT * ROCK_MOSS_VERTICES_PER_ROCK
                         + FALLEN_LOG_COUNT * LOG_VERTICES_PER_OBJECT
                         + LEAF_LITTER_COUNT * LEAF_VERTICES_PER_OBJECT
                         + TWIG_COUNT * TWIG_VERTICES_PER_OBJECT
@@ -560,6 +565,27 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                         (baseB * 0.78f + 0.018f) * capTint,
                         0f, 0.025f);
             }
+            // A small moss fleck sits directly on one upper rock facet.
+            int mossSide = random.nextInt(8);
+            int mossNext = (mossSide + 1) & 7;
+            float moss0X = upperX[mossSide] * 0.46f + upperX[mossNext] * 0.12f + topX * 0.42f;
+            float moss0Y = upperY[mossSide] * 0.46f + upperY[mossNext] * 0.12f + topY * 0.42f + 0.010f;
+            float moss0Z = upperZ[mossSide] * 0.46f + upperZ[mossNext] * 0.12f + topZ * 0.42f;
+            float moss1X = upperX[mossSide] * 0.12f + upperX[mossNext] * 0.46f + topX * 0.42f;
+            float moss1Y = upperY[mossSide] * 0.12f + upperY[mossNext] * 0.46f + topY * 0.42f + 0.010f;
+            float moss1Z = upperZ[mossSide] * 0.12f + upperZ[mossNext] * 0.46f + topZ * 0.42f;
+            float moss2X = upperX[mossSide] * 0.24f + upperX[mossNext] * 0.24f + topX * 0.52f;
+            float moss2Y = upperY[mossSide] * 0.24f + upperY[mossNext] * 0.24f + topY * 0.52f + 0.010f;
+            float moss2Z = upperZ[mossSide] * 0.24f + upperZ[mossNext] * 0.24f + topZ * 0.52f;
+            float mossTone = 0.84f + random.nextFloat() * 0.28f;
+            cursor = appendTriangle(vertices, cursor,
+                    moss0X, moss0Y, moss0Z,
+                    moss1X, moss1Y, moss1Z,
+                    moss2X, moss2Y, moss2Z,
+                    0.04f, 0.98f, 0.12f,
+                    0.026f * mossTone, 0.105f * mossTone, 0.035f * mossTone,
+                    0f, 0.008f);
+
             cursor = appendSoftGroundShadow(vertices, cursor,
                     x + radius * 0.10f, z - radius * 0.08f,
                     radius * 1.42f, radius * 1.18f,
@@ -1296,6 +1322,74 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             cursor = appendTriangle(vertices, cursor,
                     x1, y1, z1, rightX, centerY, rightZ, leftX, centerY, leftZ,
                     0f, 1f, 0f, 0.085f, 0.265f, 0.260f, -1f, 0.16f);
+        }
+
+        // Small low-profile pebbles gather along both banks, outside the animated water and wet gravel.
+        int creekPebbleStart = cursor;
+        for (int pebble = 0; pebble < CREEK_PEBBLE_COUNT; pebble++) {
+            float pebbleX = 0f;
+            float pebbleZ = 0f;
+            float pebbleRotation = 0f;
+            boolean accepted = false;
+
+            for (int attempt = 0; attempt < 8; attempt++) {
+                float sampleZ = streamStartZ + random.nextFloat() * MAP_SIZE * 0.92f;
+                float centerX = streamCenterX(sampleZ);
+                float tangentX = streamCenterX(sampleZ + 0.10f) - streamCenterX(sampleZ - 0.10f);
+                float tangentLength = (float) Math.sqrt(tangentX * tangentX + 0.20f * 0.20f);
+                float perpX = 0.20f / tangentLength;
+                float perpZ = -tangentX / tangentLength;
+                float bankSide = random.nextBoolean() ? 1f : -1f;
+                float lateral = bankSide * (1.72f + random.nextFloat() * 0.86f);
+                pebbleX = centerX + perpX * lateral;
+                pebbleZ = sampleZ + perpZ * lateral;
+                pebbleRotation = random.nextFloat() * 6.2831853f;
+                if (!isNearSceneryRange(pebbleX, pebbleZ,
+                        logAvoidStart + FALLEN_LOG_COUNT)) {
+                    accepted = true;
+                    break;
+                }
+            }
+
+            // The final sampled location is retained as a bounded fallback if a bank is crowded.
+            float radiusX = 0.060f + random.nextFloat() * 0.105f;
+            float radiusZ = radiusX * (0.44f + random.nextFloat() * 0.48f);
+            float centerY = terrainHeight(pebbleX, pebbleZ) + 0.035f;
+            float baseR = 0.105f + random.nextFloat() * 0.055f;
+            float baseG = 0.128f + random.nextFloat() * 0.060f;
+            float baseB = 0.122f + random.nextFloat() * 0.055f;
+
+            for (int side = 0; side < 6; side++) {
+                float angle0 = pebbleRotation + side * (6.2831853f / 6f);
+                float angle1 = pebbleRotation + (side + 1) * (6.2831853f / 6f);
+                float irregular0 = 0.82f + random.nextFloat() * 0.30f;
+                float irregular1 = 0.82f + random.nextFloat() * 0.30f;
+                float localX0 = (float) Math.cos(angle0) * radiusX * irregular0;
+                float localZ0 = (float) Math.sin(angle0) * radiusZ * irregular0;
+                float localX1 = (float) Math.cos(angle1) * radiusX * irregular1;
+                float localZ1 = (float) Math.sin(angle1) * radiusZ * irregular1;
+                float cosRotation = (float) Math.cos(pebbleRotation * 0.37f);
+                float sinRotation = (float) Math.sin(pebbleRotation * 0.37f);
+                float x0 = pebbleX + localX0 * cosRotation - localZ0 * sinRotation;
+                float z0 = pebbleZ + localX0 * sinRotation + localZ0 * cosRotation;
+                float x1 = pebbleX + localX1 * cosRotation - localZ1 * sinRotation;
+                float z1 = pebbleZ + localX1 * sinRotation + localZ1 * cosRotation;
+                float y0 = terrainHeight(x0, z0) + 0.012f;
+                float y1 = terrainHeight(x1, z1) + 0.012f;
+                float facet = 0.82f + random.nextFloat() * 0.30f;
+                cursor = appendTriangle(vertices, cursor,
+                        pebbleX, centerY, pebbleZ,
+                        x0, y0, z0,
+                        x1, y1, z1,
+                        0.04f, 0.98f, 0.12f,
+                        baseR * facet, baseG * facet, baseB * facet,
+                        0f, 0.006f);
+            }
+        }
+
+        if (cursor - creekPebbleStart
+                != CREEK_PEBBLE_COUNT * CREEK_PEBBLE_VERTICES_PER_OBJECT) {
+            throw new IllegalStateException("Creek pebble buffer size mismatch.");
         }
 
         if (cursor != vertices.length) {
