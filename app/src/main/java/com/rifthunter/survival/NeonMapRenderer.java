@@ -90,7 +90,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             " vec3 softEmission=vec3(0.010,0.026,0.008)*vGlow;\n" +
             " vec3 surfaceTint=vec3(surfaceDetail*0.62,surfaceDetail,surfaceDetail*0.70);\n" +
             " vec3 shaded=vColor+surfaceTint+softEmission;\n" +
-            " float barkMask=1.0-smoothstep(0.001,0.010,vGlow);\n" +
+            " float barkMask=smoothstep(0.0012,0.0018,vGlow)*(1.0-smoothstep(0.0030,0.0040,vGlow));\n" +
             " float barkGrain=sin(vWorldPos.y*19.0+sin(vWorldPos.x*11.0+vWorldPos.z*8.0)*1.8);\n" +
             " float barkGroove=1.0-smoothstep(0.12,0.42,abs(barkGrain));\n" +
             " shaded*=1.0-barkGroove*barkMask*0.105;\n" +
