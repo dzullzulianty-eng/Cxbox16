@@ -6,7 +6,7 @@ RIFT HUNTER is a native Android Java environment prototype rendered with OpenGL 
 
 - 84 × 84 world-space meadow with gently undulating procedural terrain.
 - 92 × 92 terrain grid with vertex normals and soft directional lighting.
-- 6,500 grass clusters, now three curved, tapered blades per clump with a four-triangle bend profile.
+- 4,800 grass clusters, now three curved, tapered blades per clump with a four-triangle bend profile.
 - Muted forest-green grass bases, varied middle/tip shades, and restrained emission.
 - Broad gust plus fine leaf flutter calculated in the vertex shader.
 - 96 irregular low-poly stones with one small moss fleck on each upper facet, 190 broad-leaf shrub clusters, and 130 ground-moss patches.
@@ -42,6 +42,8 @@ A calm night meadow with natural dark greens, varied foliage, muted stones, and 
 - Fallen logs, leaf litter, twigs, root flares, and contact shadows share the same scenery buffer; exact vertex reservations are checked at runtime.
 - Procedural bark grooves are restricted to the tagged wood material so the pattern does not stripe the ground or foliage.
 - Grass and scenery generators verify exact vertex counts against reserved buffer capacity before upload.
+- Initialization failures are caught on the GL thread, logged, and surfaced as a Toast instead of allowing an uncaught renderer exception to close the app.
+- EGL config is explicitly selected for RGBA8888 with a 16-bit depth buffer; the context is recreated after resume to avoid stale vendor-driver state.
 - No external runtime assets or network requests.
 
 ## Android build
