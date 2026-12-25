@@ -1,4 +1,4 @@
-name: Build RIFT HUNTER Java Native Android APK
+name: Build RIFT HUNTER Neon Verdant Java OpenGL APK
 
 on:
   push:
@@ -15,12 +15,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: android-java-native
+  group: android-java-neon-map
   cancel-in-progress: true
 
 jobs:
   build-debug-apk:
-    name: Build native Java portrait APK
+    name: Build native Java OpenGL portrait APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -46,14 +46,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Audit Java-only Android source
+      - name: Audit native OpenGL Java source
         shell: bash
         run: |
           set -euo pipefail
           test -s app/src/main/java/com/rifthunter/survival/MainActivity.java
-          test -s app/src/main/java/com/rifthunter/survival/MapWorkspaceView.java
-          ! grep -R -n -E 'android\.webkit|WebView|three\.js|PlaneGeometry|AircraftPlayer|nos-button' app/src/main/java app/src/main/AndroidManifest.xml app/build.gradle
-          ! grep -q 'android:glEsVersion' app/src/main/AndroidManifest.xml
+          test -s app/src/main/java/com/rifthunter/survival/NeonMapView.java
+          test -s app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'setEGLContextClientVersion(2)' app/src/main/java/com/rifthunter/survival/NeonMapView.java
+          grep -q 'GLES20' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'android:glEsVersion="0x00020000"' app/src/main/AndroidManifest.xml
+          ! grep -R -n -E 'android\.webkit|WebView|MapWorkspaceView|three\.js|PlaneGeometry|AircraftPlayer|nos-button' app/src/main/java app/src/main/AndroidManifest.xml app/build.gradle
 
       - name: Assemble Android debug APK
         run: gradle --no-daemon :app:assembleDebug
@@ -64,10 +67,10 @@ jobs:
           test -s app/build/outputs/apk/debug/app-debug.apk
           ls -lh app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload native Java APK
+      - name: Upload Neon Verdant APK
         uses: actions/upload-artifact@v4
         with:
-          name: RIFT-HUNTER-Java-Native-Portrait-Debug
+          name: RIFT-HUNTER-Neon-Verdant-Java-OpenGL-Debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
