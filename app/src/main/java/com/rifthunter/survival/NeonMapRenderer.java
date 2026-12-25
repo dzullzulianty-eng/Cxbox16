@@ -37,6 +37,9 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int FALLEN_LOG_COUNT = 26;
     private static final int LEAF_LITTER_COUNT = 420;
     private static final int TWIG_COUNT = 110;
+    private static final int LOG_VERTICES_PER_OBJECT = 96;
+    private static final int LEAF_VERTICES_PER_OBJECT = 9;
+    private static final int TWIG_VERTICES_PER_OBJECT = 6;
     private static final int SPORE_COUNT = 48;
 
     private static final String TERRAIN_VERTEX =
@@ -414,9 +417,9 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                         + STREAM_SEGMENTS * STREAM_WATER_VERTICES_PER_SEGMENT
                         + STREAM_SEGMENTS * STREAM_BANK_VERTICES_PER_SEGMENT
                         + STREAM_RIPPLE_COUNT * 6
-                        + FALLEN_LOG_COUNT * 96
-                        + LEAF_LITTER_COUNT * 9
-                        + TWIG_COUNT * 6;
+                        + FALLEN_LOG_COUNT * LOG_VERTICES_PER_OBJECT
+                        + LEAF_LITTER_COUNT * LEAF_VERTICES_PER_OBJECT
+                        + TWIG_COUNT * TWIG_VERTICES_PER_OBJECT;
         float[] vertices = new float[vertexCapacity * FLOATS_PER_VERTEX];
         int cursor = 0;
         Random random = new Random(0x4E41545552414C31L);
