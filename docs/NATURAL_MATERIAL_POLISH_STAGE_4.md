@@ -16,6 +16,7 @@ Improve visual readability and natural appearance of water, trees, and grass wit
 - 32 conifers remain part of the scenery batch.
 - Trunks use an eight-sided tapered profile and lower-contrast bark colors.
 - Two modest branch forks help break up the plain trunk silhouette.
+- A low-cost world-space bark groove pattern is applied in the fragment shader to darken thin vertical irregular lines on low-emission trunk surfaces.
 - Three foliage layers use ten irregular radial segments, slightly varied ring heights, randomized phase, and per-face shade.
 - Tree vertex reservation is 150 vertices per tree: 48 trunk, 12 branch, and 90 foliage.
 
@@ -23,8 +24,10 @@ Improve visual readability and natural appearance of water, trees, and grass wit
 - The creek remains 108 connected segments and 32 thin ripple streaks.
 - The surface fragment shader adds two moving wave fields and very restrained specular-like glints.
 - Both banks include a narrow wet-gravel strip blending the water edge into the terrain.
+- The water surface is split into darker shallow margins and a slightly brighter center channel, giving it more depth than a single flat ribbon.
 - Each bank segment contributes 12 vertices; water wave displacement is separate from plant wind.
 - Creek material remains within the existing scenery buffer.
+- Water surface reservation is 12 vertices per segment, plus 12 vertices per segment for both wet bank strips and 6 per ripple streak.
 
 ## Render budget
 - Main draw groups remain ground, scenery, grass, and spores.
