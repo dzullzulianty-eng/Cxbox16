@@ -1,72 +1,41 @@
-# RIFT HUNTER — Infinite Map Portrait Test App
+# RIFT HUNTER — Java Native Map Foundation
 
-Fondasi game survival top-down dengan karakter pemain berupa satu bola hitam polos di dunia rumput tanpa batas.
+RIFT HUNTER has been reset to a native Android Java application. The old map, player character, aircraft, enemies, procedural terrain, Three.js runtime, JavaScript game, and WebView shell have been removed from the active application.
 
-## Current foundation
+## Current state
 
-- Android test app locked to **portrait** orientation.
-- Infinite world made from 32 × 32 unit chunks.
-- 3 × 3 active chunk ring (9 chunks) with floating-origin reuse.
-- Procedural 1024 × 1024 grass texture.
-- Instanced grass tufts, stones, pebbles, bushes and flowers.
-- Verdant, Toxic and Charged slime spawn-zone data/markers.
-- Player character is one dark sphere mesh with a soft contact shadow; no aircraft texture, exhaust trail, or NOS boost.
-- Smooth joystick and keyboard movement with exponential acceleration and braking.
-- Mobile render profile: no real-time shadow maps, reduced draw load, touch DPR cap 1.15.
-- Local Three.js bundle inside the APK.
+- Native Android Activity written in Java.
+- Native Android Canvas workspace written in Java.
+- Portrait orientation.
+- Empty map canvas: no terrain, props, spawn zones, player, character, or enemies.
+- No Three.js, WebView, HTML, CSS, JavaScript runtime, CDN, or map assets.
+- Min SDK 23, target SDK 35, Java 17.
+- Android debug application ID: `com.rifthunter.survival.debug`.
 
-## Run the web preview
-
-Requires Node.js 22+:
-
-```bash
-npm install
-npm run check
-npm run dev
-```
-
-Production web bundle:
-
-```bash
-npm run build
-```
-
-## Build Android APK locally
+## Build APK
 
 Requirements: JDK 17, Android SDK platform 35, Gradle 8.9.
 
 ```bash
-npm install
-npm run check
-npm run build
-mkdir -p app/src/main/assets/www
-cp -R dist/. app/src/main/assets/www/
 gradle --no-daemon :app:assembleDebug
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`.
+APK output:
 
-Package ID: `com.rifthunter.survival.debug`.
+`app/build/outputs/apk/debug/app-debug.apk`
 
-## Automatic APK from GitHub
+## GitHub Actions
 
-Workflow: **Build RIFT HUNTER Android Portrait Test APK**.
+Workflow: **Build RIFT HUNTER Java Native Android APK**.
 
-Artifact name: `RIFT-HUNTER-Android-Portrait-Debug`.
+Artifact: `RIFT-HUNTER-Java-Native-Portrait-Debug`.
 
-Open the latest successful build in [GitHub Actions](../../actions/workflows/android-debug.yml), then download its artifact ZIP and extract the APK.
+## Next development stage
 
-## Controls
+Build the map from zero using native Java Canvas:
+1. Define world coordinates and camera movement.
+2. Add a grid / terrain layer only when the map design is ready.
+3. Add terrain tiles and decoration systems.
+4. Add player and enemies as separate future systems.
 
-- Portrait orientation is fixed.
-- Left joystick moves the black sphere with smoothly interpolated acceleration and braking.
-- ZONA ON/OFF shows/hides spawn markers.
-- TENGAH resets the player to coordinate (0,0).
-- WASD/arrow keys work in desktop web preview.
-- No NOS button, speed multiplier, or engine effects remain.
-
-## Development scope
-
-This APK focuses on map rendering, a minimal black sphere player, and procedural environment streaming. Slime models, enemy AI, health, attacks, XP and wave progression are not included yet.
-
-See [environment map architecture](docs/ENVIRONMENT_MAP.md) and [Android portrait test app](docs/ANDROID_TEST_APP.md).
+Nothing from the previous world is carried into the new empty workspace.
