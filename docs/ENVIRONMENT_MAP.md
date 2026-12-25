@@ -60,21 +60,16 @@ API data:
 
 Zona spawn saat ini adalah fondasi data dan visual. AI Slime, collision, HP, dan respawn aktual belum menjadi bagian build ini.
 
-## 6. Pesawat pemain 2D bergaya 3D
+## 6. Karakter pemain: bola hitam
 
-Karakter humanoid diganti dengan aset gambar pesawat 2D yang memiliki tampilan metalik 3D:
-- badan putih-biru berlapis, kokpit biru mengilap, sayap lebar, dan tiga semburan mesin;
-- file WebP transparan lokal berukuran 128 × 158 piksel;
-- gambar dipasang pada `PlaneGeometry` horizontal di bidang X/Z, bukan billboard vertikal;
-- hidung pesawat menghadap ke atas layar saat diam;
-- rotasi arah dihaluskan saat joystick atau keyboard mengubah arah gerak;
-- animasi idle hanya memakai gerakan hover yang sangat kecil;
-- satu bayangan kontak transparan sederhana menggantikan real-time shadow map;
-- kanal alpha dibersihkan dari matte biru gelap agar tidak muncul bidang persegi;
-- gerak memakai interpolasi kecepatan dan rotasi agar mulai, berhenti, serta belok lebih halus;
-- tombol tahan NOS memberi dorongan 1,85× dan memperpanjang tiga jejak api mesin biru.
+Karakter pemain adalah satu bola hitam sederhana:
+- satu `SphereGeometry` beradius 0,56 unit dengan material hitam pekat;
+- bentuk bulat terlihat jelas dari kamera top-down;
+- satu lingkaran bayangan kontak yang lembut untuk memisahkan karakter dari rumput;
+- gerak joystick dan keyboard memakai interpolasi kecepatan eksponensial agar mulai dan berhenti mulus;
+- tidak menggunakan gambar pesawat, tekstur karakter, efek semburan mesin, NOS, maupun pengali kecepatan.
 
-Model pesawat tidak dibuat dari banyak mesh atau rig tulang. Tekstur lokal dibundel oleh Vite sehingga aplikasi Android tidak membutuhkan CDN maupun unduhan runtime.
+Geometri dan material dibuat langsung oleh Three.js, sehingga tidak ada aset gambar karakter yang perlu dimuat.
 
 ## 7. Performa Android
 
