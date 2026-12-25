@@ -112,6 +112,13 @@ jobs:
           grep -Fq 'FALLEN_LOG_COUNT * LOG_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'float flowMask=step(0.5,-aWind)*(1.0-groundMask)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'CREEK_PEBBLE_COUNT = 176' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'GRASS_CLUMPS = 4800' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'rendererReady = false' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'reportInitializationFailure' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'validateRequiredLocations' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'checkGlError' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'setEGLConfigChooser(8, 8, 8, 8, 16, 0)' app/src/main/java/com/rifthunter/survival/NeonMapView.java
+          grep -q 'setPreserveEGLContextOnPause(false)' app/src/main/java/com/rifthunter/survival/NeonMapView.java
           grep -q 'CREEK_PEBBLE_VERTICES_PER_OBJECT = 18' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'ROCK_MOSS_VERTICES_PER_ROCK = 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'CREEK_PEBBLE_COUNT * CREEK_PEBBLE_VERTICES_PER_OBJECT' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
