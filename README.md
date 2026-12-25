@@ -34,6 +34,7 @@ A calm night meadow with natural dark greens, varied foliage, muted stones, and 
 - Wind and water motion are shader-driven; CPU vertex arrays are not rebuilt every frame.
 - Vegetation placement metadata avoids overlap with major scenery, fallen logs, and the creek corridor.
 - Fallen logs, leaf litter, and twigs share the same scenery buffer; exact per-object vertex reservations are documented and checked at runtime.
+- Procedural bark grooves are restricted to the tagged wood material so the pattern does not stripe the ground or foliage.
 - Grass and scenery generators verify exact vertex counts against reserved buffer capacity before upload.
 - No external runtime assets or network requests.
 
