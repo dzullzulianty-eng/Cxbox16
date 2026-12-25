@@ -15,8 +15,8 @@ import javax.microedition.khronos.opengles.GL10;
 
 /**
  * Lightweight native OpenGL ES 2.0 renderer for the NEON VERDANT map.
- * The scene contains procedural terrain, layered vegetation, a shaded creek,
- * soft fog and restrained particles. It deliberately contains no player or enemies.
+ * The scene contains procedural terrain, grounded vegetation, contact shadows,
+ * a shaded creek, soft fog and restrained particles. It deliberately contains no player or enemies.
  */
 public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int FLOATS_PER_VERTEX = 11;
@@ -40,6 +40,10 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int LOG_VERTICES_PER_OBJECT = 96;
     private static final int LEAF_VERTICES_PER_OBJECT = 9;
     private static final int TWIG_VERTICES_PER_OBJECT = 6;
+    private static final int TREE_ROOT_VERTICES_PER_TREE = 36;
+    private static final int TREE_SHADOW_WEDGES = 12;
+    private static final int ROCK_SHADOW_WEDGES = 8;
+    private static final int LOG_SHADOW_WEDGES = 12;
     private static final int SPORE_COUNT = 48;
 
     private static final String TERRAIN_VERTEX =
@@ -55,6 +59,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             "varying float vFog;\n" +
             "varying float vGlow;\n" +
             "varying float vWater;\n" +
+            "varying float vGround;\n" +
             "varying vec3 vWorldPos;\n" +
             "void main(){\n" +
             " vec3 p=aPosition;\n" +
@@ -62,15 +67,19 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             " float leafFlutter=sin(uTime*1.34+p.z*0.47+p.x*0.29)*0.010;\n" +
             " float breeze=(broadGust+leafFlutter)*max(aWind,0.0);\n" +
             " p.x+=breeze; p.z+=breeze*0.42;\n" +
-            " float flowMask=step(0.5,-aWind);\n" +
+            " float groundMask=step(1.5,-aWind);\n" +
+            " float flowMask=step(0.5,-aWind)*(1.0-groundMask);\n" +
             " p.y+=sin(uTime*1.55+p.x*1.35+p.z*1.9)*0.010*flowMask;\n" +
             " vec3 n=normalize(aNormal);\n" +
             " vec3 lightDir=normalize(vec3(-0.38,0.86,0.34));\n" +
             " float diffuse=max(dot(n,lightDir),0.0);\n" +
-            " float lighting=0.50+diffuse*0.44;\n" +
+            " float hemi=0.40+max(n.y,0.0)*0.10;\n" +
+            " float direct=diffuse*0.42;\n" +
+            " float lighting=hemi+direct;\n" +
             " vColor=aColor*lighting;\n" +
             " vGlow=aGlow;\n" +
             " vWater=flowMask;\n" +
+            " vGround=groundMask;\n" +
             " vWorldPos=p;\n" +
             " vFog=smoothstep(25.0,66.0,distance(p,uCameraPos));\n" +
             " gl_Position=uMvp*vec4(p,1.0);\n" +
@@ -83,6 +92,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             "varying float vFog;\n" +
             "varying float vGlow;\n" +
             "varying float vWater;\n" +
+            "varying float vGround;\n" +
             "varying vec3 vWorldPos;\n" +
             "void main(){\n" +
             " float grain=fract(sin(dot(floor(vWorldPos.xz*12.0),vec2(127.1,311.7)))*43758.5453);\n" +
@@ -90,6 +100,13 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             " vec3 softEmission=vec3(0.010,0.026,0.008)*vGlow;\n" +
             " vec3 surfaceTint=vec3(surfaceDetail*0.62,surfaceDetail,surfaceDetail*0.70);\n" +
             " vec3 shaded=vColor+surfaceTint+softEmission;\n" +
+            " float groundMask=smoothstep(0.5,0.8,vGround);\n" +
+            " float soilHash=fract(sin(dot(floor(vWorldPos.xz*27.0),vec2(37.719,91.173)))*43758.5453);\n" +
+            " float soilGrain=(soilHash-0.5)*0.014;\n" +
+            " float soilPatch=sin(vWorldPos.x*0.72+sin(vWorldPos.z*0.83))*sin(vWorldPos.z*0.58-vWorldPos.x*0.34)*0.004;\n" +
+            " float soilFleck=step(0.992,soilHash)*0.018;\n" +
+            " vec3 soilDetail=vec3(soilGrain*0.62+soilPatch+soilFleck*0.42,soilGrain+soilPatch+soilFleck*0.32,soilGrain*0.72+soilPatch*0.8+soilFleck*0.20);\n" +
+            " shaded+=soilDetail*groundMask;\n" +
             " float barkMask=smoothstep(0.0012,0.0018,vGlow)*(1.0-smoothstep(0.0030,0.0040,vGlow));\n" +
             " float barkGrain=sin(vWorldPos.y*19.0+sin(vWorldPos.x*11.0+vWorldPos.z*8.0)*1.8);\n" +
             " float barkGroove=1.0-smoothstep(0.12,0.42,abs(barkGrain));\n" +
@@ -274,7 +291,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                 float blue = 0.082f + variation * 0.014f;
 
                 cursor = putVertex(vertices, cursor, x, y, z,
-                        nx, ny, nz, red, green, blue, 0f, 0f);
+                        nx, ny, nz, red, green, blue, -2f, 0f);
             }
         }
 
@@ -419,7 +436,11 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                         + STREAM_RIPPLE_COUNT * 6
                         + FALLEN_LOG_COUNT * LOG_VERTICES_PER_OBJECT
                         + LEAF_LITTER_COUNT * LEAF_VERTICES_PER_OBJECT
-                        + TWIG_COUNT * TWIG_VERTICES_PER_OBJECT;
+                        + TWIG_COUNT * TWIG_VERTICES_PER_OBJECT
+                        + TREE_COUNT * TREE_ROOT_VERTICES_PER_TREE
+                        + TREE_COUNT * TREE_SHADOW_WEDGES * 3
+                        + ROCK_COUNT * ROCK_SHADOW_WEDGES * 3
+                        + FALLEN_LOG_COUNT * LOG_SHADOW_WEDGES * 3;
         float[] vertices = new float[vertexCapacity * FLOATS_PER_VERTEX];
         int cursor = 0;
         Random random = new Random(0x4E41545552414C31L);
@@ -539,6 +560,11 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                         (baseB * 0.78f + 0.018f) * capTint,
                         0f, 0.025f);
             }
+            cursor = appendSoftGroundShadow(vertices, cursor,
+                    x + radius * 0.10f, z - radius * 0.08f,
+                    radius * 1.42f, radius * 1.18f,
+                    rotation, ROCK_SHADOW_WEDGES, 0.50f);
+
         }
 
         // Five-leaf ground shrubs provide scale and softer organic silhouettes.
@@ -654,6 +680,40 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                         0.018f, 0.002f);
             }
 
+            // Six low root buttresses spread from the trunk and follow terrain height.
+            for (int root = 0; root < 6; root++) {
+                float angle = root * (6.2831853f / 6f) + random.nextFloat() * 0.18f;
+                float dirX = (float) Math.cos(angle);
+                float dirZ = (float) Math.sin(angle);
+                float sideX = -dirZ;
+                float sideZ = dirX;
+                float rootLength = treeScale * (0.42f + random.nextFloat() * 0.22f);
+                float rootWidth = trunkRadius * (1.05f + random.nextFloat() * 0.38f);
+                float innerY = baseY + 0.025f;
+                float midX = x + dirX * rootLength * 0.62f;
+                float midZ = z + dirZ * rootLength * 0.62f;
+                float midY = terrainHeight(midX, midZ) + 0.055f;
+                float tipX = x + dirX * rootLength;
+                float tipZ = z + dirZ * rootLength;
+                float tipY = terrainHeight(tipX, tipZ) + 0.018f;
+                float leftX = midX + sideX * rootWidth;
+                float leftZ = midZ + sideZ * rootWidth;
+                float rightX = midX - sideX * rootWidth;
+                float rightZ = midZ - sideZ * rootWidth;
+                float rootShade = 0.82f + random.nextFloat() * 0.25f;
+
+                cursor = appendTriangle(vertices, cursor,
+                        x, innerY, z, leftX, midY, leftZ, tipX, tipY, tipZ,
+                        dirX * 0.30f, 0.88f, dirZ * 0.30f,
+                        0.084f * rootShade, 0.064f * rootShade,
+                        0.044f * rootShade, 0f, 0.002f);
+                cursor = appendTriangle(vertices, cursor,
+                        x, innerY, z, tipX, tipY, tipZ, rightX, midY, rightZ,
+                        dirX * 0.30f, 0.88f, dirZ * 0.30f,
+                        0.072f * rootShade, 0.056f * rootShade,
+                        0.040f * rootShade, 0f, 0.002f);
+            }
+
             // Two irregular branch forks break the plain trunk silhouette.
             for (int branch = 0; branch < 2; branch++) {
                 float angle = random.nextFloat() * 6.2831853f;
@@ -720,6 +780,12 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                             0.018f + tier * 0.008f);
                 }
             }
+            // A soft offset contact shadow anchors the trunk and canopy to the ground.
+            cursor = appendSoftGroundShadow(vertices, cursor,
+                    x + treeScale * 0.30f, z - treeScale * 0.24f,
+                    treeScale * 1.05f, treeScale * 1.42f,
+                    0.38f, TREE_SHADOW_WEDGES, 0.58f);
+
         }
 
 
@@ -980,6 +1046,12 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                         0.17f * cutShade, 0.112f * cutShade,
                         0.068f * cutShade, 0f, 0.025f);
             }
+            cursor = appendSoftGroundShadow(vertices, cursor,
+                    x + dirX * logLength * 0.10f,
+                    z + dirZ * logLength * 0.10f,
+                    logLength * 0.62f, radius * 2.7f,
+                    angle, LOG_SHADOW_WEDGES, 0.48f);
+
         }
 
         // Small leaf litter breaks up the uniform ground without making it noisy.
@@ -1263,6 +1335,43 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static float streamCenterX(float z) {
         return -9.0f + 4.5f * (float) Math.sin(z * 0.085f)
                 + 1.1f * (float) Math.sin(z * 0.21f);
+    }
+
+    private int appendSoftGroundShadow(float[] target, int offset,
+                                       float centerX, float centerZ,
+                                       float radiusX, float radiusZ,
+                                       float rotation, int wedges,
+                                       float strength) {
+        float centerY = terrainHeight(centerX, centerZ) + 0.010f;
+        float centerR = 0.070f * (1f - strength);
+        float centerG = 0.145f * (1f - strength);
+        float centerB = 0.082f * (1f - strength);
+        float edgeR = 0.070f;
+        float edgeG = 0.145f;
+        float edgeB = 0.082f;
+
+        for (int wedge = 0; wedge < wedges; wedge++) {
+            float angle0 = rotation + wedge * (6.2831853f / wedges);
+            float angle1 = rotation + (wedge + 1) * (6.2831853f / wedges);
+            float irregular0 = 0.92f + 0.08f * (float) Math.sin(wedge * 1.71f + 0.4f);
+            float irregular1 = 0.92f + 0.08f * (float) Math.sin((wedge + 1) * 1.71f + 0.4f);
+            float x0 = centerX + (float) Math.cos(angle0) * radiusX * irregular0;
+            float z0 = centerZ + (float) Math.sin(angle0) * radiusZ * irregular0;
+            float x1 = centerX + (float) Math.cos(angle1) * radiusX * irregular1;
+            float z1 = centerZ + (float) Math.sin(angle1) * radiusZ * irregular1;
+            float y0 = terrainHeight(x0, z0) + 0.010f;
+            float y1 = terrainHeight(x1, z1) + 0.010f;
+
+            offset = appendTriangleAdvanced(target, offset,
+                    centerX, centerY, centerZ,
+                    x0, y0, z0,
+                    x1, y1, z1,
+                    0f, 1f, 0f,
+                    centerR, centerG, centerB, -3f, 0f,
+                    edgeR, edgeG, edgeB, -3f, 0f,
+                    edgeR, edgeG, edgeB, -3f, 0f);
+        }
+        return offset;
     }
 
     private int appendTriangleAdvanced(float[] target, int offset,
