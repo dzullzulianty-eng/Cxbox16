@@ -40,7 +40,7 @@ A calm night meadow with natural dark greens, varied foliage, muted stones, and 
 - Wind and water motion are shader-driven; CPU vertex arrays are not rebuilt every frame.
 - Vegetation placement metadata avoids overlap with major scenery, fallen logs, and the creek corridor.
 - Fallen logs, leaf litter, twigs, root flares, and contact shadows share the same scenery buffer; exact vertex reservations are checked at runtime.
-- Terrain shader uses matched mediump varying precision across GLES2 stages and a reduced fragment instruction budget for broader mobile-driver compatibility.
+- Terrain shader uses matched mediump precision for shared uniforms and varyings across GLES2 stages, with a reduced fragment instruction budget for broader mobile-driver compatibility.
 - Grass and scenery generators verify exact vertex counts against reserved buffer capacity before upload.
 - Shader compile/link failures identify the terrain or spore program and vertex/fragment stage, include the driver's diagnostic log, and are caught on the GL thread. The compact terrain fragment shader keeps soil grain, water ripples, and distance fog while reducing driver instruction pressure.
 - EGL config is explicitly selected for RGBA8888 with a 16-bit depth buffer; the context is recreated after resume to avoid stale vendor-driver state.
