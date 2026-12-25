@@ -16,7 +16,7 @@
 
 ## Neon grass
 
-- 4,100 grass clusters, each containing two crossed tapered blades.
+- 6,500 grass clusters, each containing two crossed tapered blades.
 - Procedural heights and widths.
 - Muted green base colors and slightly brighter tips.
 - Subtle vertex emission on blade tips only.
