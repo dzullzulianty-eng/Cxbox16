@@ -352,9 +352,11 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                 false, 3 * 4, 0);
 
         GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glDepthMask(false);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE);
         GLES20.glDrawArrays(GLES20.GL_POINTS, 0, SPORE_COUNT);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glDepthMask(true);
         GLES20.glDisableVertexAttribArray(sporePosition);
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
     }
