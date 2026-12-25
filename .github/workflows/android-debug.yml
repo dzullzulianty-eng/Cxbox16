@@ -111,6 +111,14 @@ jobs:
           grep -Fq 'ROCK_COUNT * ROCK_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'FALLEN_LOG_COUNT * LOG_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'float flowMask=step(0.5,-aWind)*(1.0-groundMask)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'CREEK_PEBBLE_COUNT = 176' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'CREEK_PEBBLE_VERTICES_PER_OBJECT = 18' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'ROCK_MOSS_VERTICES_PER_ROCK = 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -Fq 'CREEK_PEBBLE_COUNT * CREEK_PEBBLE_VERTICES_PER_OBJECT' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -Fq 'ROCK_COUNT * ROCK_MOSS_VERTICES_PER_ROCK' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Small low-profile pebbles gather along both banks' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'A small moss fleck sits directly on one upper rock facet' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Creek pebble buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'private void buildScenery()' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'private void drawScenery()' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'varying vec3 vWorldPos' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
