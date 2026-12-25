@@ -1051,8 +1051,9 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         for (int twig = 0; twig < TWIG_COUNT; twig++) {
             float x = (random.nextFloat() * 2f - 1f) * (half - 0.8f);
             float z = (random.nextFloat() * 2f - 1f) * (half - 0.8f);
-            if (Math.abs(x - streamCenterX(z)) < 1.8f) {
-                x += 2.1f;
+            float creekX = streamCenterX(z);
+            if (Math.abs(x - creekX) < 1.8f) {
+                x += (x < creekX ? -2.1f : 2.1f);
             }
             float angle = random.nextFloat() * 6.2831853f;
             float dirX = (float) Math.cos(angle);
