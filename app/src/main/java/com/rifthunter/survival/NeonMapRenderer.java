@@ -116,7 +116,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     private long startTimeNanos;
     private volatile float cameraYaw = 0.0f;
-    private volatile float cameraPitch = 0.86f
+    private volatile float cameraPitch = 0.86f;
     private volatile float cameraDistance = 44f;
     private int surfaceWidth = 1;
     private int surfaceHeight = 1;
