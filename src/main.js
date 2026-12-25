@@ -6,7 +6,8 @@ const CONFIG = Object.freeze({
   chunkSize: 32, viewRadius: 1, grassTextureSize: 1024, grassRepeat: 2,
   grassClumps: 112, stones: 5, pebbles: 12, bushes: 4, flowers: 5,
   spawnChance: 0.3, spawnMinRadius: 3.2, spawnMaxRadius: 4.7,
-  moveSpeed: 6.5, cameraHeight: 25, minCameraHeight: 17,
+  moveSpeed: 6.5, // Normal movement only; no boost multiplier.
+  cameraHeight: 25, minCameraHeight: 17,
   maxCameraHeight: 40, maxPixelRatio: 1.25,
 });
 
