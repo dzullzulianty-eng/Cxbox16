@@ -10,11 +10,11 @@ RIFT HUNTER is a native Android Java environment prototype rendered with OpenGL 
 - Muted forest-green grass bases, varied middle/tip shades, and restrained emission.
 - Broad gust plus fine leaf flutter calculated in the vertex shader.
 - 96 irregular low-poly stones, 190 broad-leaf shrub clusters, and 130 moss patches.
-- 32 layered conifers with tapered eight-sided trunks, subtle branch forks, and irregular ten-sided canopy tiers.
+- 32 layered conifers with tapered eight-sided trunks, subtle branch forks, irregular ten-sided canopy tiers, and fine procedural bark grooves.
 - 72 fern clusters with seven tapered fronds each.
 - 160 small flowers with restrained cyan, pale-lime, and warm pollen accents.
-- Winding creek with 108 surface segments, 32 ripple streaks, and narrow wet gravel banks.
-- Procedural moving reflection bands and subtle water glints in the fragment shader.
+- Winding creek with 108 surface segments, two-tone shallow edges and a clearer center channel, 32 ripple streaks, and narrow wet gravel banks.
+- Procedural moving reflection bands, subtle water glints, and separate edge/center water shading in the fragment shader.
 - 48 sparse floating spores, fine soil grain, and distance fog.
 - Portrait Android layout; drag to orbit and pinch to zoom.
 - No player, character, enemy, combat, or spawn system yet.
