@@ -42,6 +42,11 @@ jobs:
           test ! -f vite.config.js
           grep -q 'setEGLContextClientVersion(2)' app/src/main/java/com/rifthunter/survival/NeonMapView.java
           grep -q 'GLES20' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'precision highp float' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'varying mediump vec3 vColor' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'varying mediump vec3 vWorldPos' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'shader compile failed:' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'shader program link failed:' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'MOSS_PATCH_COUNT = 130' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'FALLEN_LOG_COUNT = 26' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'LEAF_LITTER_COUNT = 420' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
@@ -55,20 +60,18 @@ jobs:
           grep -q 'appendTriangleAdvanced' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'TREE_COUNT \* 150' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'STREAM_SEGMENTS \* STREAM_BANK_VERTICES_PER_SEGMENT' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float waterMask=smoothstep' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float reflectedLight=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float waterMask=clamp(vWater,0.0,1.0)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float glint=smoothstep(0.84,0.98,ripple)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Grass buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'STREAM_BANK_VERTICES_PER_SEGMENT = 12' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'STREAM_WATER_VERTICES_PER_SEGMENT = 12' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float barkMask=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float barkMask=smoothstep(0.0012,0.0018,vGlow)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'FALLEN_LOG_COUNT * LOG_VERTICES_PER_OBJECT' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'float centerR = 0.028f' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Darker shallow margins and a slightly clearer central channel' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Grass buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'float broadGust=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float waterMask=smoothstep' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float reflectedLight=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float waterMask=clamp(vWater,0.0,1.0)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float glint=smoothstep(0.84,0.98,ripple)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'wet gravel bands' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Three asymmetric 10-sided foliage tiers' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Three bent, tapered blades per clump' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
@@ -87,7 +90,7 @@ jobs:
           grep -q 'private int appendSoftGroundShadow' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'groundMask=step(1.5,-aWind)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'vGround=groundMask' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float soilHash=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float cellNoise=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Six low root buttresses' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'soft offset contact shadow' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'TREE_COUNT \* TREE_ROOT_VERTICES_PER_TREE' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
