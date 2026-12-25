@@ -64,7 +64,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             "attribute float aGlow;\n" +
             "uniform mat4 uMvp;\n" +
             "uniform vec3 uCameraPos;\n" +
-            "uniform float uTime;\n" +
+            "uniform mediump float uTime;\n" +
             "varying mediump vec3 vColor;\n" +
             "varying mediump float vFog;\n" +
             "varying mediump float vGlow;\n" +
