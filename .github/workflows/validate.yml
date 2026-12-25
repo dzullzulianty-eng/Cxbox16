@@ -43,6 +43,12 @@ jobs:
           grep -q 'setEGLContextClientVersion(2)' app/src/main/java/com/rifthunter/survival/NeonMapView.java
           grep -q 'GLES20' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'MOSS_PATCH_COUNT = 130' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'appendTriangleAdvanced' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'TREE_COUNT \* 150' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'STREAM_SEGMENTS \* STREAM_BANK_VERTICES_PER_SEGMENT' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float waterMask=smoothstep' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float reflectedLight=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Grass buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'STREAM_BANK_VERTICES_PER_SEGMENT = 12' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Grass buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'float broadGust=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
