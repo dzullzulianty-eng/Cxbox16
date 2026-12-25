@@ -23,7 +23,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int STRIDE_BYTES = FLOATS_PER_VERTEX * 4;
     private static final float MAP_SIZE = 84f;
     private static final int TERRAIN_CELLS = 92;
-    private static final int GRASS_CLUMPS = 4100;
+    private static final int GRASS_CLUMPS = 6500;
     private static final int SPORE_COUNT = 44;
 
     private static final String TERRAIN_VERTEX =
