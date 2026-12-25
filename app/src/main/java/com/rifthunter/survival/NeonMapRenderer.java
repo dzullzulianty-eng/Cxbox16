@@ -116,7 +116,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     private long startTimeNanos;
     private volatile float cameraYaw = 0.0f;
-    private volatile float cameraPitch = 0.50f;
+    private volatile float cameraPitch = 0.86f
     private volatile float cameraDistance = 44f;
     private int surfaceWidth = 1;
     private int surfaceHeight = 1;
@@ -294,11 +294,11 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                 float trz = topZ + sideZ * topWidth;
                 float topY = baseY + baseHeight;
 
-                cursor = putVertex(vertices, cursor, lx, baseY, lz, nx, 0.2f, nz, baseR, baseG, baseB, 1f, 0.12f);
-                cursor = putVertex(vertices, cursor, rx, baseY, rz, nx, 0.2f, nz, baseR, baseG, baseB, 1f, 0.12f);
+                cursor = putVertex(vertices, cursor, lx, baseY, lz, nx, 0.2f, nz, baseR, baseG, baseB, 0f, 0.12f);
+                cursor = putVertex(vertices, cursor, rx, baseY, rz, nx, 0.2f, nz, baseR, baseG, baseB, 0f, 0.12f);
                 cursor = putVertex(vertices, cursor, tlx, topY, tlz, nx, 0.2f, nz, tipR, tipG, tipB, 1f, 0.82f);
                 cursor = putVertex(vertices, cursor, tlx, topY, tlz, nx, 0.2f, nz, tipR, tipG, tipB, 1f, 0.82f);
-                cursor = putVertex(vertices, cursor, rx, baseY, rz, nx, 0.2f, nz, baseR, baseG, baseB, 1f, 0.12f);
+                cursor = putVertex(vertices, cursor, rx, baseY, rz, nx, 0.2f, nz, baseR, baseG, baseB, 0f, 0.12f);
                 cursor = putVertex(vertices, cursor, trx, topY, trz, nx, 0.2f, nz, tipR, tipG, tipB, 1f, 0.82f);
             }
         }
@@ -485,7 +485,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     public void orbit(float deltaX, float deltaY) {
         cameraYaw += deltaX * 0.006f;
-        cameraPitch = clamp(cameraPitch + deltaY * 0.004f, 0.22f, 0.92f);
+        cameraPitch = clamp(cameraPitch + deltaY * 0.004f, 0.42f, 1.18f);
     }
 
     public void zoom(float scaleDelta) {
