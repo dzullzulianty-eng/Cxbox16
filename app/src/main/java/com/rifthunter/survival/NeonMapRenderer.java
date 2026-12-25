@@ -27,6 +27,11 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int ROCK_COUNT = 96;
     private static final int SHRUB_COUNT = 190;
     private static final int MOSS_PATCH_COUNT = 130;
+    private static final int TREE_COUNT = 32;
+    private static final int FERN_COUNT = 72;
+    private static final int FLOWER_COUNT = 160;
+    private static final int STREAM_SEGMENTS = 108;
+    private static final int STREAM_RIPPLE_COUNT = 32;
     private static final int SPORE_COUNT = 48;
 
     private static final String TERRAIN_VERTEX =
@@ -44,8 +49,10 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             "varying vec3 vWorldPos;\n" +
             "void main(){\n" +
             " vec3 p=aPosition;\n" +
-            " float breeze=sin(uTime*1.05+p.x*0.23+p.z*0.19)*0.045*aWind;\n" +
+            " float breeze=sin(uTime*1.05+p.x*0.23+p.z*0.19)*0.045*max(aWind,0.0);\n" +
             " p.x+=breeze; p.z+=breeze*0.38;\n" +
+            " float flowMask=step(0.5,-aWind);\n" +
+            " p.y+=sin(uTime*1.7+p.x*1.35+p.z*1.9)*0.014*flowMask;\n" +
             " vec3 n=normalize(aNormal);\n" +
             " vec3 lightDir=normalize(vec3(-0.38,0.86,0.34));\n" +
             " float diffuse=max(dot(n,lightDir),0.0);\n" +
@@ -337,14 +344,20 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         int vertexCapacity =
                 ROCK_COUNT * 8 * 9
                         + SHRUB_COUNT * 5 * 6
-                        + MOSS_PATCH_COUNT * 6 * 3;
+                        + MOSS_PATCH_COUNT * 6 * 3
+                        + TREE_COUNT * 108
+                        + FERN_COUNT * 42
+                        + FLOWER_COUNT * 30
+                        + STREAM_SEGMENTS * 6
+                        + STREAM_RIPPLE_COUNT * 6;
         float[] vertices = new float[vertexCapacity * FLOATS_PER_VERTEX];
         int cursor = 0;
         Random random = new Random(0x4E41545552414C31L);
         float half = MAP_SIZE * 0.5f - 1.0f;
-        sceneryAvoidX = new float[ROCK_COUNT + SHRUB_COUNT];
-        sceneryAvoidZ = new float[ROCK_COUNT + SHRUB_COUNT];
-        sceneryAvoidRadius = new float[ROCK_COUNT + SHRUB_COUNT];
+        int avoidCapacity = ROCK_COUNT + SHRUB_COUNT + TREE_COUNT + FERN_COUNT + FLOWER_COUNT;
+        sceneryAvoidX = new float[avoidCapacity];
+        sceneryAvoidZ = new float[avoidCapacity];
+        sceneryAvoidRadius = new float[avoidCapacity];
 
         // Low-contrast moss stains soften the terrain and break up flat color.
         for (int patch = 0; patch < MOSS_PATCH_COUNT; patch++) {
@@ -511,11 +524,314 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             }
         }
 
+
+        // Tall layered conifers form a distant forest line without filling the center.
+        int treeAvoidStart = ROCK_COUNT + SHRUB_COUNT;
+        int placedTrees = 0;
+        for (int tree = 0; tree < TREE_COUNT; tree++) {
+            float x = 0f;
+            float z = 0f;
+            for (int attempt = 0; attempt < 18; attempt++) {
+                float angle = random.nextFloat() * 6.2831853f;
+                float radial = 22f + random.nextFloat() * 16f;
+                x = (float) Math.cos(angle) * radial;
+                z = (float) Math.sin(angle) * radial;
+                if (!isNearSceneryRange(x, z, treeAvoidStart + placedTrees)
+                        && Math.abs(x - streamCenterX(z)) > 3.1f) {
+                    break;
+                }
+            }
+
+            float treeScale = 0.78f + random.nextFloat() * 0.62f;
+            float treeHeight = (2.55f + random.nextFloat() * 1.55f) * treeScale;
+            float baseY = terrainHeight(x, z) + 0.025f;
+            int avoidIndex = treeAvoidStart + tree;
+            sceneryAvoidX[avoidIndex] = x;
+            sceneryAvoidZ[avoidIndex] = z;
+            sceneryAvoidRadius[avoidIndex] = 1.25f * treeScale + 0.38f;
+            placedTrees++;
+
+            // Six-sided tapered trunk, shaded as muted bark rather than bright brown.
+            float trunkRadius = 0.12f * treeScale;
+            float trunkTopRadius = trunkRadius * 0.66f;
+            float trunkHeight = treeHeight * 0.58f;
+            float trunkTone = 0.88f + random.nextFloat() * 0.24f;
+            for (int side = 0; side < 6; side++) {
+                float a0 = side * (6.2831853f / 6f);
+                float a1 = (side + 1) * (6.2831853f / 6f);
+                float x0 = x + (float) Math.cos(a0) * trunkRadius;
+                float z0 = z + (float) Math.sin(a0) * trunkRadius;
+                float x1 = x + (float) Math.cos(a1) * trunkRadius;
+                float z1 = z + (float) Math.sin(a1) * trunkRadius;
+                float tx0 = x + (float) Math.cos(a0) * trunkTopRadius;
+                float tz0 = z + (float) Math.sin(a0) * trunkTopRadius;
+                float tx1 = x + (float) Math.cos(a1) * trunkTopRadius;
+                float tz1 = z + (float) Math.sin(a1) * trunkTopRadius;
+                float nx = (float) Math.cos((a0 + a1) * 0.5f);
+                float nz = (float) Math.sin((a0 + a1) * 0.5f);
+                float barkShade = trunkTone * (0.82f + random.nextFloat() * 0.22f);
+                cursor = appendTriangle(vertices, cursor,
+                        x0, baseY, z0, x1, baseY, z1,
+                        tx0, baseY + trunkHeight, tz0,
+                        nx, 0.28f, nz,
+                        0.105f * barkShade, 0.082f * barkShade, 0.055f * barkShade,
+                        0.025f, 0.005f);
+                cursor = appendTriangle(vertices, cursor,
+                        x1, baseY, z1, tx1, baseY + trunkHeight, tz1,
+                        tx0, baseY + trunkHeight, tz0,
+                        nx, 0.28f, nz,
+                        0.095f * barkShade, 0.076f * barkShade, 0.052f * barkShade,
+                        0.025f, 0.005f);
+            }
+
+            // Three overlapping foliage tiers create a readable conifer silhouette.
+            for (int tier = 0; tier < 3; tier++) {
+                float tierBase = baseY + treeHeight * (0.19f + tier * 0.225f);
+                float tierHeight = treeHeight * (0.52f - tier * 0.055f);
+                float canopyRadius = treeScale * (1.02f - tier * 0.22f);
+                float apexX = x + (random.nextFloat() - 0.5f) * 0.10f * treeScale;
+                float apexZ = z + (random.nextFloat() - 0.5f) * 0.10f * treeScale;
+                float apexY = tierBase + tierHeight;
+                for (int side = 0; side < 8; side++) {
+                    float angle0 = side * (6.2831853f / 8f);
+                    float angle1 = (side + 1) * (6.2831853f / 8f);
+                    float irregular0 = 0.90f + random.nextFloat() * 0.18f;
+                    float irregular1 = 0.90f + random.nextFloat() * 0.18f;
+                    float x0 = x + (float) Math.cos(angle0) * canopyRadius * irregular0;
+                    float z0 = z + (float) Math.sin(angle0) * canopyRadius * irregular0;
+                    float x1 = x + (float) Math.cos(angle1) * canopyRadius * irregular1;
+                    float z1 = z + (float) Math.sin(angle1) * canopyRadius * irregular1;
+                    float middle = (angle0 + angle1) * 0.5f;
+                    float shade = 0.82f + random.nextFloat() * 0.27f;
+                    float tierTint = 1f - tier * 0.055f;
+                    cursor = appendTriangle(vertices, cursor,
+                            x0, tierBase, z0, x1, tierBase, z1,
+                            apexX, apexY, apexZ,
+                            (float) Math.cos(middle) * 0.62f, 0.48f,
+                            (float) Math.sin(middle) * 0.62f,
+                            0.045f * shade, 0.165f * shade * tierTint,
+                            0.065f * shade,
+                            0.20f + tier * 0.035f, 0.045f + tier * 0.012f);
+                }
+            }
+        }
+
+        // Ferns occupy open patches beside the stream and under the tree line.
+        int fernAvoidStart = treeAvoidStart + TREE_COUNT;
+        int placedFerns = 0;
+        for (int fern = 0; fern < FERN_COUNT; fern++) {
+            float x = 0f;
+            float z = 0f;
+            for (int attempt = 0; attempt < 14; attempt++) {
+                x = (random.nextFloat() * 2f - 1f) * (half - 1.2f);
+                z = (random.nextFloat() * 2f - 1f) * (half - 1.2f);
+                if (!isNearSceneryRange(x, z, fernAvoidStart + placedFerns)
+                        && Math.abs(x - streamCenterX(z)) > 1.8f) {
+                    break;
+                }
+            }
+            float plantScale = 0.78f + random.nextFloat() * 0.62f;
+            float baseY = terrainHeight(x, z) + 0.020f;
+            int avoidIndex = fernAvoidStart + fern;
+            sceneryAvoidX[avoidIndex] = x;
+            sceneryAvoidZ[avoidIndex] = z;
+            sceneryAvoidRadius[avoidIndex] = 0.46f * plantScale;
+            placedFerns++;
+
+            for (int frond = 0; frond < 7; frond++) {
+                float angle = frond * (6.2831853f / 7f) + random.nextFloat() * 0.22f;
+                float dirX = (float) Math.cos(angle);
+                float dirZ = (float) Math.sin(angle);
+                float sideX = -dirZ;
+                float sideZ = dirX;
+                float frondLength = (0.48f + random.nextFloat() * 0.42f) * plantScale;
+                float frondRise = (0.19f + random.nextFloat() * 0.19f) * plantScale;
+                float midX = x + dirX * frondLength * 0.54f;
+                float midZ = z + dirZ * frondLength * 0.54f;
+                float midY = baseY + frondRise * 0.68f;
+                float tipX = x + dirX * frondLength;
+                float tipZ = z + dirZ * frondLength;
+                float tipY = baseY + frondRise;
+                float leafWidth = (0.060f + random.nextFloat() * 0.035f) * plantScale;
+                float leftX = midX - sideX * leafWidth;
+                float leftZ = midZ - sideZ * leafWidth;
+                float rightX = midX + sideX * leafWidth;
+                float rightZ = midZ + sideZ * leafWidth;
+                float shade = 0.88f + random.nextFloat() * 0.22f;
+                cursor = appendTriangle(vertices, cursor,
+                        x, baseY, z, leftX, midY, leftZ, tipX, tipY, tipZ,
+                        dirX * 0.24f, 0.91f, dirZ * 0.24f,
+                        0.050f * shade, 0.205f * shade, 0.060f * shade,
+                        0.38f, 0.055f);
+                cursor = appendTriangle(vertices, cursor,
+                        x, baseY, z, tipX, tipY, tipZ, rightX, midY, rightZ,
+                        dirX * 0.24f, 0.91f, dirZ * 0.24f,
+                        0.065f * shade, 0.245f * shade, 0.075f * shade,
+                        0.52f, 0.075f);
+            }
+        }
+
+        // Small flower heads add restrained cyan, pale-lime and warm pollen accents.
+        int flowerAvoidStart = fernAvoidStart + FERN_COUNT;
+        for (int flower = 0; flower < FLOWER_COUNT; flower++) {
+            float x = 0f;
+            float z = 0f;
+            for (int attempt = 0; attempt < 10; attempt++) {
+                x = (random.nextFloat() * 2f - 1f) * (half - 0.8f);
+                z = (random.nextFloat() * 2f - 1f) * (half - 0.8f);
+                if (Math.abs(x - streamCenterX(z)) > 1.65f
+                        && !isNearSceneryRange(x, z, flowerAvoidStart)) {
+                    break;
+                }
+            }
+            int avoidIndex = flowerAvoidStart + flower;
+            sceneryAvoidX[avoidIndex] = x;
+            sceneryAvoidZ[avoidIndex] = z;
+            sceneryAvoidRadius[avoidIndex] = 0.20f;
+
+            float baseY = terrainHeight(x, z) + 0.018f;
+            float stemHeight = 0.25f + random.nextFloat() * 0.20f;
+            float lean = (random.nextFloat() - 0.5f) * 0.10f;
+            float stemWidth = 0.014f + random.nextFloat() * 0.008f;
+            cursor = appendTriangle(vertices, cursor,
+                    x - stemWidth, baseY, z,
+                    x + stemWidth, baseY, z,
+                    x + lean, baseY + stemHeight, z + lean * 0.4f,
+                    0.0f, 1.0f, 0.0f,
+                    0.045f, 0.19f, 0.055f,
+                    0.12f, 0.035f);
+
+            float centerX = x + lean;
+            float centerZ = z + lean * 0.4f;
+            float centerY = baseY + stemHeight;
+            float petalRadius = 0.070f + random.nextFloat() * 0.035f;
+            int flowerType = random.nextInt(3);
+            float petalR = flowerType == 0 ? 0.22f : (flowerType == 1 ? 0.30f : 0.43f);
+            float petalG = flowerType == 0 ? 0.43f : (flowerType == 1 ? 0.39f : 0.39f);
+            float petalB = flowerType == 0 ? 0.34f : (flowerType == 1 ? 0.19f : 0.20f);
+            float flowerShade = 0.86f + random.nextFloat() * 0.24f;
+            for (int petal = 0; petal < 5; petal++) {
+                float angle = petal * (6.2831853f / 5f);
+                float dirX = (float) Math.cos(angle);
+                float dirZ = (float) Math.sin(angle);
+                float sideX = -dirZ;
+                float sideZ = dirX;
+                float innerX = centerX + dirX * petalRadius * 0.20f;
+                float innerZ = centerZ + dirZ * petalRadius * 0.20f;
+                float outerX = centerX + dirX * petalRadius;
+                float outerZ = centerZ + dirZ * petalRadius;
+                float petalWidth = petalRadius * 0.48f;
+                cursor = appendTriangle(vertices, cursor,
+                        innerX - sideX * petalWidth, centerY + 0.006f, innerZ - sideZ * petalWidth,
+                        innerX + sideX * petalWidth, centerY + 0.006f, innerZ + sideZ * petalWidth,
+                        outerX, centerY - 0.004f, outerZ,
+                        0f, 0.95f, 0f,
+                        petalR * flowerShade, petalG * flowerShade, petalB * flowerShade,
+                        0.04f, 0.24f);
+            }
+            // Four tiny pollen facets form the flower center.
+            float pollenRadius = 0.024f;
+            float pollenR = flowerType == 2 ? 0.52f : 0.48f;
+            float pollenG = flowerType == 2 ? 0.40f : 0.48f;
+            float pollenB = 0.20f;
+            for (int facet = 0; facet < 4; facet++) {
+                float a0 = facet * (6.2831853f / 4f);
+                float a1 = (facet + 1) * (6.2831853f / 4f);
+                cursor = appendTriangle(vertices, cursor,
+                        centerX, centerY + 0.012f, centerZ,
+                        centerX + (float) Math.cos(a0) * pollenRadius,
+                        centerY + 0.010f,
+                        centerZ + (float) Math.sin(a0) * pollenRadius,
+                        centerX + (float) Math.cos(a1) * pollenRadius,
+                        centerY + 0.010f,
+                        centerZ + (float) Math.sin(a1) * pollenRadius,
+                        0f, 1f, 0f,
+                        pollenR * flowerShade, pollenG * flowerShade,
+                        pollenB * flowerShade, 0.02f, 0.30f);
+            }
+        }
+
+        // A narrow winding creek is part of the same batch, with animated surface ripples.
+        float streamStartZ = -MAP_SIZE * 0.46f;
+        float streamStep = MAP_SIZE * 0.92f / STREAM_SEGMENTS;
+        for (int segment = 0; segment < STREAM_SEGMENTS; segment++) {
+            float z0 = streamStartZ + segment * streamStep;
+            float z1 = z0 + streamStep;
+            float midZ = (z0 + z1) * 0.5f;
+            float centerX0 = streamCenterX(z0);
+            float centerX1 = streamCenterX(z1);
+            float tangentX = streamCenterX(midZ + 0.10f) - streamCenterX(midZ - 0.10f);
+            float tangentLength = (float) Math.sqrt(tangentX * tangentX + 0.20f * 0.20f);
+            float perpX = 0.20f / tangentLength;
+            float perpZ = -tangentX / tangentLength;
+            float halfWidth = 0.92f + 0.15f * (float) Math.sin(segment * 0.19f);
+            float lx0 = centerX0 - perpX * halfWidth;
+            float lz0 = z0 - perpZ * halfWidth;
+            float rx0 = centerX0 + perpX * halfWidth;
+            float rz0 = z0 + perpZ * halfWidth;
+            float lx1 = centerX1 - perpX * halfWidth;
+            float lz1 = z1 - perpZ * halfWidth;
+            float rx1 = centerX1 + perpX * halfWidth;
+            float rz1 = z1 + perpZ * halfWidth;
+            float waterShade = 0.88f + 0.12f * (float) Math.sin(segment * 0.31f);
+            float ly0 = terrainHeight(lx0, lz0) + 0.045f;
+            float ry0 = terrainHeight(rx0, rz0) + 0.045f;
+            float ly1 = terrainHeight(lx1, lz1) + 0.045f;
+            float ry1 = terrainHeight(rx1, rz1) + 0.045f;
+            cursor = appendTriangle(vertices, cursor,
+                    lx0, ly0, lz0, rx0, ry0, rz0, lx1, ly1, lz1,
+                    0f, 1f, 0f,
+                    0.025f * waterShade, 0.135f * waterShade, 0.145f * waterShade,
+                    -1f, 0.095f);
+            cursor = appendTriangle(vertices, cursor,
+                    rx0, ry0, rz0, rx1, ry1, rz1, lx1, ly1, lz1,
+                    0f, 1f, 0f,
+                    0.030f * waterShade, 0.155f * waterShade, 0.165f * waterShade,
+                    -1f, 0.11f);
+        }
+
+        for (int ripple = 0; ripple < STREAM_RIPPLE_COUNT; ripple++) {
+            float z = streamStartZ + random.nextFloat() * MAP_SIZE * 0.92f;
+            float centerX = streamCenterX(z);
+            float tangentX = streamCenterX(z + 0.10f) - streamCenterX(z - 0.10f);
+            float tangentLength = (float) Math.sqrt(tangentX * tangentX + 0.20f * 0.20f);
+            float dirX = tangentX / tangentLength;
+            float dirZ = 0.20f / tangentLength;
+            float sideX = -dirZ;
+            float sideZ = dirX;
+            float lateral = (random.nextFloat() - 0.5f) * 1.25f;
+            float along = 0.12f + random.nextFloat() * 0.42f;
+            float halfWidth = 0.010f + random.nextFloat() * 0.012f;
+            float x0 = centerX + sideX * lateral - dirX * along;
+            float z0 = z + sideZ * lateral - dirZ * along;
+            float x1 = centerX + sideX * lateral + dirX * along;
+            float z1 = z + sideZ * lateral + dirZ * along;
+            float y0 = terrainHeight(x0, z0) + 0.068f;
+            float y1 = terrainHeight(x1, z1) + 0.068f;
+            float leftX = (x0 + x1) * 0.5f - sideX * halfWidth;
+            float leftZ = (z0 + z1) * 0.5f - sideZ * halfWidth;
+            float rightX = (x0 + x1) * 0.5f + sideX * halfWidth;
+            float rightZ = (z0 + z1) * 0.5f + sideZ * halfWidth;
+            float centerY = (y0 + y1) * 0.5f;
+            cursor = appendTriangle(vertices, cursor,
+                    x0, y0, z0, x1, y1, z1, leftX, centerY, leftZ,
+                    0f, 1f, 0f, 0.080f, 0.245f, 0.245f, -1f, 0.14f);
+            cursor = appendTriangle(vertices, cursor,
+                    x1, y1, z1, rightX, centerY, rightZ, leftX, centerY, leftZ,
+                    0f, 1f, 0f, 0.085f, 0.265f, 0.260f, -1f, 0.16f);
+        }
+
+        if (cursor != vertices.length) {
+            throw new IllegalStateException("Scenery buffer size mismatch: wrote "
+                    + cursor / FLOATS_PER_VERTEX + " vertices, reserved "
+                    + vertexCapacity + ".");
+        }
         sceneryVertexCount = cursor / FLOATS_PER_VERTEX;
         sceneryVbo = uploadFloatBuffer(vertices, GLES20.GL_STATIC_DRAW);
     }
 
     private boolean isNearScenery(float x, float z) {
+        if (Math.abs(x - streamCenterX(z)) < 1.30f) return true;
         if (sceneryAvoidX == null) return false;
         for (int i = 0; i < sceneryAvoidX.length; i++) {
             float dx = x - sceneryAvoidX[i];
@@ -524,6 +840,24 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             if (dx * dx + dz * dz < radius * radius) return true;
         }
         return false;
+    }
+
+    private boolean isNearSceneryRange(float x, float z, int count) {
+        if (Math.abs(x - streamCenterX(z)) < 1.55f) return true;
+        if (sceneryAvoidX == null) return false;
+        int limit = Math.min(count, sceneryAvoidX.length);
+        for (int i = 0; i < limit; i++) {
+            float dx = x - sceneryAvoidX[i];
+            float dz = z - sceneryAvoidZ[i];
+            float radius = sceneryAvoidRadius[i] + 0.45f;
+            if (dx * dx + dz * dz < radius * radius) return true;
+        }
+        return false;
+    }
+
+    private static float streamCenterX(float z) {
+        return -9.0f + 4.5f * (float) Math.sin(z * 0.085f)
+                + 1.1f * (float) Math.sin(z * 0.21f);
     }
 
     private int appendTriangle(float[] target, int offset,
