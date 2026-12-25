@@ -41,6 +41,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             "varying vec3 vColor;\n" +
             "varying float vFog;\n" +
             "varying float vGlow;\n" +
+            "varying vec3 vWorldPos;\n" +
             "void main(){\n" +
             " vec3 p=aPosition;\n" +
             " float breeze=sin(uTime*1.05+p.x*0.23+p.z*0.19)*0.045*aWind;\n" +
@@ -51,6 +52,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             " float lighting=0.50+diffuse*0.44;\n" +
             " vColor=aColor*lighting;\n" +
             " vGlow=aGlow;\n" +
+            " vWorldPos=p;\n" +
             " vFog=smoothstep(25.0,66.0,distance(p,uCameraPos));\n" +
             " gl_Position=uMvp*vec4(p,1.0);\n" +
             "}";
@@ -60,9 +62,13 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             "varying vec3 vColor;\n" +
             "varying float vFog;\n" +
             "varying float vGlow;\n" +
+            "varying vec3 vWorldPos;\n" +
             "void main(){\n" +
+            " float grain=fract(sin(dot(floor(vWorldPos.xz*12.0),vec2(127.1,311.7)))*43758.5453);\n" +
+            " float surfaceDetail=(grain-0.5)*0.018;\n" +
             " vec3 softEmission=vec3(0.018,0.052,0.012)*vGlow;\n" +
-            " vec3 shaded=vColor+softEmission;\n" +
+            " vec3 surfaceTint=vec3(surfaceDetail*0.62,surfaceDetail,surfaceDetail*0.70);\n" +
+            " vec3 shaded=vColor+surfaceTint+softEmission;\n" +
             " vec3 fogColor=vec3(0.035,0.070,0.052);\n" +
             " gl_FragColor=vec4(mix(shaded,fogColor,vFog),1.0);\n" +
             "}";
