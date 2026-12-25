@@ -61,6 +61,8 @@ jobs:
           grep -q 'STREAM_BANK_VERTICES_PER_SEGMENT = 12' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'STREAM_WATER_VERTICES_PER_SEGMENT = 12' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'float barkMask=' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float barkMask=smoothstep(0.0012,0.0018,vGlow)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'FALLEN_LOG_COUNT * LOG_VERTICES_PER_OBJECT' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'float centerR = 0.028f' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Darker shallow margins and a slightly clearer central channel' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'Grass buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
