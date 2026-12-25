@@ -1,4 +1,4 @@
-name: Validate RIFT HUNTER
+name: Validate RIFT HUNTER Java Native App
 
 on:
   push:
@@ -11,18 +11,35 @@ permissions:
   contents: read
 
 jobs:
-  source-check:
+  native-java-check:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
-          node-version: 22
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Validate source
-        run: npm run check
-      - name: Build web bundle
-        run: npm run build
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Verify clean native Java project
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s app/src/main/java/com/rifthunter/survival/MainActivity.java
+          test -s app/src/main/java/com/rifthunter/survival/MapWorkspaceView.java
+          test ! -f package.json
+          test ! -f index.html
+          test ! -f src/main.js
+          test ! -f vite.config.js
+          ! grep -R -n -E 'android\\.webkit|WebView|PlaneGeometry|AircraftPlayer|nos-button' app/src/main/java app/src/main/AndroidManifest.xml app/build.gradle
+          ! grep -q 'android:glEsVersion' app/src/main/AndroidManifest.xml
+
+      - name: Compile and assemble native Android app
+        run: gradle --no-daemon :app:assembleDebug
