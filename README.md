@@ -2,7 +2,7 @@
 
 RIFT HUNTER is a native Android Java environment prototype rendered with OpenGL ES 2.0 through Android's GLSurfaceView. It does not use Three.js, WebView, HTML, CSS, or a JavaScript runtime.
 
-## Current environment — Stage 4: Natural Material Polish
+## Current environment — Stage 5: Forest Floor Detail
 
 - 84 × 84 world-space meadow with gently undulating procedural terrain.
 - 92 × 92 terrain grid with vertex normals and soft directional lighting.
@@ -13,6 +13,9 @@ RIFT HUNTER is a native Android Java environment prototype rendered with OpenGL 
 - 32 layered conifers with tapered eight-sided trunks, subtle branch forks, irregular ten-sided canopy tiers, and fine procedural bark grooves.
 - 72 fern clusters with seven tapered fronds each.
 - 160 small flowers with restrained cyan, pale-lime, and warm pollen accents.
+- 26 fallen logs with eight-sided bark geometry and visible cut ends.
+- 420 scattered leaf-litter pieces in muted olive, ochre, and earth tones.
+- 110 thin forest-floor twigs.
 - Winding creek with 108 surface segments, two-tone shallow edges and a clearer center channel, 32 ripple streaks, and narrow wet gravel banks.
 - Procedural moving reflection bands, subtle water glints, and separate edge/center water shading in the fragment shader.
 - 48 sparse floating spores, fine soil grain, and distance fog.
@@ -29,7 +32,8 @@ A calm night meadow with natural dark greens, varied foliage, muted stones, and 
 - Rocks, shrubs, moss, trees, ferns, flowers, creek, wet banks, and ripples share one scenery buffer and one scenery draw call.
 - The main scene retains four draw groups: ground, scenery, grass, and spores.
 - Wind and water motion are shader-driven; CPU vertex arrays are not rebuilt every frame.
-- Vegetation placement metadata avoids overlap with major scenery and the creek corridor.
+- Vegetation placement metadata avoids overlap with major scenery, fallen logs, and the creek corridor.
+- Fallen logs, leaf litter, and twigs share the same scenery buffer; exact per-object vertex reservations are documented and checked at runtime.
 - Grass and scenery generators verify exact vertex counts against reserved buffer capacity before upload.
 - No external runtime assets or network requests.
 
