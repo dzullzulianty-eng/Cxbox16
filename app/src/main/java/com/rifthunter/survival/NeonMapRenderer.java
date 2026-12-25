@@ -110,6 +110,9 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private int groundIndexCount;
     private int grassVertexCount;
     private int sceneryVertexCount;
+    private float[] sceneryAvoidX;
+    private float[] sceneryAvoidZ;
+    private float[] sceneryAvoidRadius;
     private FloatBuffer sporeBuffer;
 
     private int aPosition;
@@ -158,8 +161,8 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         sporeTime = GLES20.glGetUniformLocation(sporeProgram, "uTime");
 
         buildGround();
-        buildGrass();
         buildScenery();
+        buildGrass();
         buildSpores();
         startTimeNanos = System.nanoTime();
     }
@@ -270,8 +273,14 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         float half = MAP_SIZE * 0.5f - 0.7f;
 
         for (int i = 0; i < GRASS_CLUMPS; i++) {
-            float x = (random.nextFloat() * 2f - 1f) * half;
-            float z = (random.nextFloat() * 2f - 1f) * half;
+            float x = 0f;
+            float z = 0f;
+            int attempts = 0;
+            do {
+                x = (random.nextFloat() * 2f - 1f) * half;
+                z = (random.nextFloat() * 2f - 1f) * half;
+                attempts++;
+            } while (attempts < 9 && isNearScenery(x, z));
             float baseY = terrainHeight(x, z) + 0.012f;
             float baseHeight = 0.18f + random.nextFloat() * 0.27f;
             float width = 0.025f + random.nextFloat() * 0.025f;
@@ -333,6 +342,9 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         int cursor = 0;
         Random random = new Random(0x4E41545552414C31L);
         float half = MAP_SIZE * 0.5f - 1.0f;
+        sceneryAvoidX = new float[ROCK_COUNT + SHRUB_COUNT];
+        sceneryAvoidZ = new float[ROCK_COUNT + SHRUB_COUNT];
+        sceneryAvoidRadius = new float[ROCK_COUNT + SHRUB_COUNT];
 
         // Low-contrast moss stains soften the terrain and break up flat color.
         for (int patch = 0; patch < MOSS_PATCH_COUNT; patch++) {
@@ -373,6 +385,9 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             float x = (random.nextFloat() * 2f - 1f) * half;
             float z = (random.nextFloat() * 2f - 1f) * half;
             float radius = 0.22f + random.nextFloat() * 0.54f;
+            sceneryAvoidX[rock] = x;
+            sceneryAvoidZ[rock] = z;
+            sceneryAvoidRadius[rock] = radius * 1.28f;
             float height = 0.20f + random.nextFloat() * 0.43f;
             float baseY = terrainHeight(x, z) + 0.012f;
             float rotation = random.nextFloat() * 6.2831853f;
@@ -446,8 +461,12 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         for (int shrub = 0; shrub < SHRUB_COUNT; shrub++) {
             float x = (random.nextFloat() * 2f - 1f) * half;
             float z = (random.nextFloat() * 2f - 1f) * half;
-            float baseY = terrainHeight(x, z) + 0.018f;
             float plantScale = 0.72f + random.nextFloat() * 0.70f;
+            int avoidIndex = ROCK_COUNT + shrub;
+            sceneryAvoidX[avoidIndex] = x;
+            sceneryAvoidZ[avoidIndex] = z;
+            sceneryAvoidRadius[avoidIndex] = 0.20f * plantScale;
+            float baseY = terrainHeight(x, z) + 0.018f;
             float tone = random.nextFloat();
 
             for (int leaf = 0; leaf < 5; leaf++) {
@@ -494,6 +513,17 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
         sceneryVertexCount = cursor / FLOATS_PER_VERTEX;
         sceneryVbo = uploadFloatBuffer(vertices, GLES20.GL_STATIC_DRAW);
+    }
+
+    private boolean isNearScenery(float x, float z) {
+        if (sceneryAvoidX == null) return false;
+        for (int i = 0; i < sceneryAvoidX.length; i++) {
+            float dx = x - sceneryAvoidX[i];
+            float dz = z - sceneryAvoidZ[i];
+            float radius = sceneryAvoidRadius[i];
+            if (dx * dx + dz * dz < radius * radius) return true;
+        }
+        return false;
     }
 
     private int appendTriangle(float[] target, int offset,
