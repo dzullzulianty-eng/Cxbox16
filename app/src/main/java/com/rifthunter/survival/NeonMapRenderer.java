@@ -56,6 +56,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int SPORE_COUNT = 48;
 
     private static final String TERRAIN_VERTEX =
+            "precision highp float;\n" +
             "attribute vec3 aPosition;\n" +
             "attribute vec3 aNormal;\n" +
             "attribute vec3 aColor;\n" +
@@ -64,12 +65,12 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             "uniform mat4 uMvp;\n" +
             "uniform vec3 uCameraPos;\n" +
             "uniform float uTime;\n" +
-            "varying vec3 vColor;\n" +
-            "varying float vFog;\n" +
-            "varying float vGlow;\n" +
-            "varying float vWater;\n" +
-            "varying float vGround;\n" +
-            "varying vec3 vWorldPos;\n" +
+            "varying mediump vec3 vColor;\n" +
+            "varying mediump float vFog;\n" +
+            "varying mediump float vGlow;\n" +
+            "varying mediump float vWater;\n" +
+            "varying mediump float vGround;\n" +
+            "varying mediump vec3 vWorldPos;\n" +
             "void main(){\n" +
             " vec3 p=aPosition;\n" +
             " float broadGust=sin(uTime*0.78+p.x*0.11+p.z*0.13)*0.030;\n" +
@@ -96,41 +97,26 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
     private static final String TERRAIN_FRAGMENT =
             "precision mediump float;\n" +
-            "uniform float uTime;\n" +
-            "varying vec3 vColor;\n" +
-            "varying float vFog;\n" +
-            "varying float vGlow;\n" +
-            "varying float vWater;\n" +
-            "varying float vGround;\n" +
-            "varying vec3 vWorldPos;\n" +
+            "uniform mediump float uTime;\n" +
+            "varying mediump vec3 vColor;\n" +
+            "varying mediump float vFog;\n" +
+            "varying mediump float vGlow;\n" +
+            "varying mediump float vWater;\n" +
+            "varying mediump float vGround;\n" +
+            "varying mediump vec3 vWorldPos;\n" +
             "void main(){\n" +
-            " float grain=fract(sin(dot(floor(vWorldPos.xz*12.0),vec2(127.1,311.7)))*43758.5453);\n" +
-            " float surfaceDetail=(grain-0.5)*0.018;\n" +
-            " vec3 softEmission=vec3(0.010,0.026,0.008)*vGlow;\n" +
-            " vec3 surfaceTint=vec3(surfaceDetail*0.62,surfaceDetail,surfaceDetail*0.70);\n" +
-            " vec3 shaded=vColor+surfaceTint+softEmission;\n" +
-            " float groundMask=smoothstep(0.5,0.8,vGround);\n" +
-            " float soilHash=fract(sin(dot(floor(vWorldPos.xz*27.0),vec2(37.719,91.173)))*43758.5453);\n" +
-            " float soilGrain=(soilHash-0.5)*0.014;\n" +
-            " float soilPatch=sin(vWorldPos.x*0.72+sin(vWorldPos.z*0.83))*sin(vWorldPos.z*0.58-vWorldPos.x*0.34)*0.004;\n" +
-            " float soilFleck=step(0.992,soilHash)*0.018;\n" +
-            " vec3 soilDetail=vec3(soilGrain*0.62+soilPatch+soilFleck*0.42,soilGrain+soilPatch+soilFleck*0.32,soilGrain*0.72+soilPatch*0.8+soilFleck*0.20);\n" +
-            " shaded+=soilDetail*groundMask;\n" +
-            " float barkMask=smoothstep(0.0012,0.0018,vGlow)*(1.0-smoothstep(0.0030,0.0040,vGlow));\n" +
-            " float barkGrain=sin(vWorldPos.y*19.0+sin(vWorldPos.x*11.0+vWorldPos.z*8.0)*1.8);\n" +
-            " float barkGroove=1.0-smoothstep(0.12,0.42,abs(barkGrain));\n" +
-            " shaded*=1.0-barkGroove*barkMask*0.105;\n" +
-            " float waterMask=smoothstep(0.5,0.8,vWater);\n" +
-            " float waveA=sin(vWorldPos.x*2.4+vWorldPos.z*0.92+uTime*1.05);\n" +
-            " float waveB=sin(vWorldPos.z*3.7-vWorldPos.x*1.18-uTime*0.78);\n" +
-            " float fineRipple=0.5+0.5*sin(vWorldPos.x*5.1+vWorldPos.z*2.2+uTime*1.7);\n" +
-            " float glint=pow(max(0.0,waveA*waveB),5.0);\n" +
-            " float reflectedLight=glint*0.55+pow(fineRipple,10.0)*0.12;\n" +
-            " vec3 waterBase=vColor*vec3(0.70,0.95,1.03);\n" +
-            " vec3 waterDetail=vec3(0.010,0.030,0.035)*fineRipple+vec3(0.050,0.090,0.082)*reflectedLight;\n" +
-            " shaded=mix(shaded,waterBase+waterDetail,waterMask);\n" +
+            " vec3 shaded=vColor+vec3(0.010,0.018,0.006)*vGlow;\n" +
+            " float groundMask=clamp(vGround,0.0,1.0);\n" +
+            " float cellNoise=fract(sin(dot(floor(vWorldPos.xz*8.0),vec2(12.9898,78.233)))*43758.5453);\n" +
+            " float groundGrain=(cellNoise-0.5)*0.010;\n" +
+            " shaded+=vec3(groundGrain*0.70,groundGrain,groundGrain*0.65)*groundMask;\n" +
+            " float waterMask=clamp(vWater,0.0,1.0);\n" +
+            " float ripple=0.5+0.5*sin(vWorldPos.x*2.1+vWorldPos.z*1.35+uTime*1.1);\n" +
+            " float glint=smoothstep(0.84,0.98,ripple);\n" +
+            " vec3 waterColor=vColor*vec3(0.72,0.94,1.02)+vec3(0.008,0.022,0.026)*ripple+vec3(0.025,0.045,0.042)*glint;\n" +
+            " shaded=mix(shaded,waterColor,waterMask);\n" +
             " vec3 fogColor=vec3(0.035,0.070,0.052);\n" +
-            " gl_FragColor=vec4(mix(shaded,fogColor,vFog),1.0);\n" +
+            " gl_FragColor=vec4(mix(shaded,fogColor,clamp(vFog,0.0,1.0)),1.0);\n" +
             "}";
 
     private static final String SPORE_VERTEX =
@@ -208,8 +194,8 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             GLES20.glEnable(GLES20.GL_BLEND);
             GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
 
-            terrainProgram = createProgram(TERRAIN_VERTEX, TERRAIN_FRAGMENT);
-            sporeProgram = createProgram(SPORE_VERTEX, SPORE_FRAGMENT);
+            terrainProgram = createProgram(TERRAIN_VERTEX, TERRAIN_FRAGMENT, "terrain");
+            sporeProgram = createProgram(SPORE_VERTEX, SPORE_FRAGMENT, "spore");
 
             aPosition = GLES20.glGetAttribLocation(terrainProgram, "aPosition");
             aNormal = GLES20.glGetAttribLocation(terrainProgram, "aNormal");
@@ -1770,11 +1756,12 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         return (float) Math.sqrt(x * x + y * y + z * z);
     }
 
-    private static int createProgram(String vertexSource, String fragmentSource) {
-        int vertex = compileShader(GLES20.GL_VERTEX_SHADER, vertexSource);
+    private static int createProgram(String vertexSource, String fragmentSource,
+                                      String programLabel) {
+        int vertex = compileShader(GLES20.GL_VERTEX_SHADER, vertexSource, programLabel);
         int fragment;
         try {
-            fragment = compileShader(GLES20.GL_FRAGMENT_SHADER, fragmentSource);
+            fragment = compileShader(GLES20.GL_FRAGMENT_SHADER, fragmentSource, programLabel);
         } catch (RuntimeException error) {
             GLES20.glDeleteShader(vertex);
             throw error;
@@ -1797,17 +1784,22 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             GLES20.glDeleteProgram(program);
             GLES20.glDeleteShader(vertex);
             GLES20.glDeleteShader(fragment);
-            throw new IllegalStateException("Shader link failed: " + log);
+            if (log == null || log.trim().isEmpty()) {
+                log = "The driver returned an empty program link log.";
+            }
+            throw new IllegalStateException(programLabel + " shader program link failed: " + log);
         }
         GLES20.glDeleteShader(vertex);
         GLES20.glDeleteShader(fragment);
         return program;
     }
 
-    private static int compileShader(int type, String source) {
+    private static int compileShader(int type, String source, String programLabel) {
+        String stage = type == GLES20.GL_VERTEX_SHADER ? "vertex" : "fragment";
         int shader = GLES20.glCreateShader(type);
         if (shader == 0) {
-            throw new IllegalStateException("OpenGL could not allocate a shader object.");
+            throw new IllegalStateException(programLabel + " " + stage
+                    + " shader object allocation failed.");
         }
         GLES20.glShaderSource(shader, source);
         GLES20.glCompileShader(shader);
@@ -1816,7 +1808,11 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
         if (status[0] == 0) {
             String log = GLES20.glGetShaderInfoLog(shader);
             GLES20.glDeleteShader(shader);
-            throw new IllegalStateException("Shader compile failed: " + log);
+            if (log == null || log.trim().isEmpty()) {
+                log = "The driver returned an empty shader compile log.";
+            }
+            throw new IllegalStateException(programLabel + " " + stage
+                    + " shader compile failed: " + log);
         }
         return shader;
     }
