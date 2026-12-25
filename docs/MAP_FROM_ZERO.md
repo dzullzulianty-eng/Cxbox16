@@ -1,24 +1,47 @@
-# Map From Zero — RIFT HUNTER
+# NEON VERDANT — Map Design From Zero
 
-This project starts with an empty native Java Canvas. There are intentionally no inherited map elements or player entities.
+## Visual identity
 
-## Current baseline
+A calm futuristic meadow at night. The environment is mostly natural dark green with selective bioluminescent accents. Neon is used as an accent, not as a dominant saturated fill.
 
-- Empty canvas only.
-- No terrain, grass, rocks, trees, water, buildings, spawn areas, or decorations.
-- No player or character.
-- No enemy or NPC.
-- No movement, combat, or NOS.
-- Native Android Canvas, not Three.js.
+## First prototype
 
-## Planned map architecture
+- A small 84 × 84 world-space meadow.
+- Smooth, gently undulating terrain.
+- Tapered grass blades in clusters with variation in height and angle.
+- Muted neon green tips.
+- Subtle wind animation.
+- Thin distance fog.
+- Sparse floating spores.
+- Perspective camera with touch orbit and pinch zoom.
 
-When map development begins, keep separate layers:
-1. World coordinate and camera layer.
-2. Base terrain layer.
-3. Tile / terrain variation layer.
-4. Static decoration layer.
-5. Collision and navigation layer.
-6. Spawn and gameplay layer.
+## Color direction
 
-Each layer will be introduced and audited independently. Do not restore any old map assets or character code automatically.
+| Element | Target color direction |
+|---|---|
+| Ground | deep moss green |
+| Grass base | forest green |
+| Grass tips | soft leaf green |
+| Glow | muted lime, low intensity |
+| Atmosphere | dark green / muted teal |
+| Particles | sparse green-cyan |
+
+Avoid pure #00FF00, full-screen bloom, bright white lights, or dense particles.
+
+## Layering plan
+
+1. Terrain base mesh.
+2. Grass cluster geometry.
+3. Low vegetation and rocks.
+4. Tree and landmark silhouettes.
+5. Water / wet ground accents.
+6. Local light sources.
+7. Gameplay entities, separately from environment.
+
+## Current exclusions
+
+No player, character, slime, enemy, combat, spawn zone, or old procedural objects are included in the current prototype.
+
+## Technical architecture
+
+Native Android Java with OpenGL ES 2.0. Do not reintroduce Three.js or WebView.
