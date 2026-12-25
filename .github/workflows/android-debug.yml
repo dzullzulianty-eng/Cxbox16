@@ -110,7 +110,7 @@ jobs:
           grep -Fq 'TREE_COUNT * TREE_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'ROCK_COUNT * ROCK_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'FALLEN_LOG_COUNT * LOG_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float flowMask=step(0.5,-aWind)*(1.0-groundMask)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -Fq 'float flowMask=step(0.5,-aWind)*(1.0-groundMask)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'private void buildScenery()' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'private void drawScenery()' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'varying vec3 vWorldPos' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
