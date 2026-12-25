@@ -1,27 +1,34 @@
 # RIFT HUNTER — NEON VERDANT
 
-RIFT HUNTER is a native Android Java application. The map foundation now uses OpenGL ES 2.0 through Android's GLSurfaceView; it does not use Three.js, WebView, HTML, CSS, or a JavaScript runtime.
+RIFT HUNTER is a native Android Java application rendered with OpenGL ES 2.0 through Android's GLSurfaceView. It does not use Three.js, WebView, HTML, CSS, or a JavaScript runtime.
 
-## Current map prototype
+## Current environment prototype
 
-- Neon Verdant night meadow with calm bioluminescent green grass.
-- Procedural undulating terrain mesh with vertex normals and soft directional lighting.
-- Thousands of tapered grass blades with gentle wind animation.
-- Restrained green emission on grass tips rather than full-screen neon.
-- Soft distance fog and subtle floating green spores.
+- 84 × 84 world-space meadow with gently undulating terrain.
+- 92 × 92 terrain grid with vertex normals and soft directional lighting.
+- 6,500 grass clusters with two crossed tapered blades per cluster.
+- Muted forest-green grass bases and restrained luminous tips.
+- Vertex-shader wind animation that bends the upper grass without moving the roots.
+- 96 irregular low-poly stones with natural muted gray-green facets.
+- 190 clusters of broad-leaf low vegetation.
+- 130 subtle moss patches that break up the ground color.
+- Very fine procedural soil grain in the fragment shader.
+- Distance fog and 48 sparse floating green spores.
 - Perspective 3D camera; drag to orbit and pinch to zoom.
 - Portrait Android layout.
-- No player, character, enemy, spawn areas, buildings, or inherited map objects.
-- Java 17, Android Canvas is not used for 3D scene rendering; OpenGL ES 2.0 draws the terrain.
+- No player, character, enemy, combat, or spawn system.
 
 ## Visual direction
 
-The target is a realistic, calm night environment:
-- dark moss and forest-green ground;
-- medium green grass with selectively luminous tips;
-- low-intensity ambient light;
-- gentle wind, sparse floating particles, and distance fog;
-- no harsh white light or over-saturated neon wash.
+A calm night meadow with natural dark moss and forest green. Neon is an accent on grass tips and a few particles, not a full-screen glow. No harsh white light, pure neon wash, or intense bloom.
+
+## Performance architecture
+
+- Terrain, grass, and scenery each use a static GPU buffer.
+- Environment details are batched; the 96 rocks, 190 shrubs, and 130 moss patches are combined into a single scenery draw.
+- Wind is animated in the vertex shader rather than by rebuilding vertex arrays on the CPU.
+- Floating spores use a separate small point batch.
+- No external runtime assets or network requests.
 
 ## Build APK
 
@@ -41,13 +48,13 @@ Artifact: `RIFT-HUNTER-Neon-Verdant-Java-OpenGL-Debug`.
 
 ## Controls
 
-- One finger drag: rotate the map camera.
+- One finger drag: rotate camera.
 - Pinch with two fingers: zoom in or out.
 
-## Next map stages
+## Next stages
 
-1. Audit camera and terrain rendering on a real Android device.
-2. Refine grass density and natural color balance based on screenshots.
-3. Add rocks, low plants, and small scenery groups as separate layers.
-4. Add soft local light sources and optional water / stream areas.
-5. Only after the environment is stable, design the gameplay character and enemies.
+1. Verify color balance and frame pacing on physical Android hardware.
+2. Add a second terrain region and natural transition between areas.
+3. Add fallen branches, fern variations, and small flower groups.
+4. Add optional water and wet-stone surfaces.
+5. Keep gameplay entities separate until the environment has been approved.
