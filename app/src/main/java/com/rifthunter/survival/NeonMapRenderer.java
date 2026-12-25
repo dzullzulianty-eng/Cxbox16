@@ -355,22 +355,30 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
 
                 float nx = dirX * 0.72f;
                 float nz = dirZ * 0.72f;
-                cursor = appendTriangle(vertices, cursor,
+                cursor = appendTriangleAdvanced(vertices, cursor,
                         baseLX, baseY, baseLZ, baseRX, baseY, baseRZ,
                         midLX, midY, midLZ, nx, 0.34f, nz,
-                        baseR, baseG, baseB, 0.08f, 0.015f);
-                cursor = appendTriangle(vertices, cursor,
+                        baseR, baseG, baseB, 0f, 0.010f,
+                        baseR, baseG, baseB, 0f, 0.010f,
+                        midR, midG, midB, 0.46f, 0.040f);
+                cursor = appendTriangleAdvanced(vertices, cursor,
                         baseRX, baseY, baseRZ, midRX, midY, midRZ,
                         midLX, midY, midLZ, nx, 0.34f, nz,
-                        midR, midG, midB, 0.28f, 0.035f);
-                cursor = appendTriangle(vertices, cursor,
+                        baseR, baseG, baseB, 0f, 0.010f,
+                        midR, midG, midB, 0.46f, 0.040f,
+                        midR, midG, midB, 0.46f, 0.040f);
+                cursor = appendTriangleAdvanced(vertices, cursor,
                         midLX, midY, midLZ, midRX, midY, midRZ,
                         topLX, topY, topLZ, nx, 0.34f, nz,
-                        midR, midG, midB, 0.56f, 0.065f);
-                cursor = appendTriangle(vertices, cursor,
+                        midR, midG, midB, 0.46f, 0.040f,
+                        midR, midG, midB, 0.46f, 0.040f,
+                        tipR, tipG, tipB, 1f, 0.12f);
+                cursor = appendTriangleAdvanced(vertices, cursor,
                         midRX, midY, midRZ, topRX, topY, topRZ,
                         topLX, topY, topLZ, nx, 0.34f, nz,
-                        tipR, tipG, tipB, 0.88f, 0.12f);
+                        midR, midG, midB, 0.46f, 0.040f,
+                        tipR, tipG, tipB, 1f, 0.12f,
+                        tipR, tipG, tipB, 1f, 0.12f);
             }
         }
 
@@ -983,6 +991,28 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static float streamCenterX(float z) {
         return -9.0f + 4.5f * (float) Math.sin(z * 0.085f)
                 + 1.1f * (float) Math.sin(z * 0.21f);
+    }
+
+    private int appendTriangleAdvanced(float[] target, int offset,
+                                        float ax, float ay, float az,
+                                        float bx, float by, float bz,
+                                        float cx, float cy, float cz,
+                                        float nx, float ny, float nz,
+                                        float ar, float ag, float ab, float aw, float aglow,
+                                        float br, float bg, float bb, float bw, float bglow,
+                                        float cr, float cg, float cb, float cw, float cglow) {
+        float normalLength = length3(nx, ny, nz);
+        if (normalLength < 0.0001f) normalLength = 1f;
+        nx /= normalLength;
+        ny /= normalLength;
+        nz /= normalLength;
+        offset = putVertex(target, offset, ax, ay, az, nx, ny, nz,
+                ar, ag, ab, aw, aglow);
+        offset = putVertex(target, offset, bx, by, bz, nx, ny, nz,
+                br, bg, bb, bw, bglow);
+        offset = putVertex(target, offset, cx, cy, cz, nx, ny, nz,
+                cr, cg, cb, cw, cglow);
+        return offset;
     }
 
     private int appendTriangle(float[] target, int offset,
