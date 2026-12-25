@@ -58,6 +58,15 @@ jobs:
           grep -q 'ROCK_COUNT = 96' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'SHRUB_COUNT = 190' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'MOSS_PATCH_COUNT = 130' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'TREE_COUNT = 32' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'FERN_COUNT = 72' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'FLOWER_COUNT = 160' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'STREAM_SEGMENTS = 108' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'STREAM_RIPPLE_COUNT = 32' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'private boolean isNearSceneryRange' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'private static float streamCenterX' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Scenery buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float flowMask=step(0.5,-aWind)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'private void buildScenery()' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'private void drawScenery()' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'varying vec3 vWorldPos' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
