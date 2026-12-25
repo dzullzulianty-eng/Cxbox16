@@ -31,6 +31,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
     private static final int FERN_COUNT = 72;
     private static final int FLOWER_COUNT = 160;
     private static final int STREAM_SEGMENTS = 108;
+    private static final int STREAM_WATER_VERTICES_PER_SEGMENT = 12;
     private static final int STREAM_BANK_VERTICES_PER_SEGMENT = 12;
     private static final int STREAM_RIPPLE_COUNT = 32;
     private static final int SPORE_COUNT = 48;
@@ -83,6 +84,10 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             " vec3 softEmission=vec3(0.010,0.026,0.008)*vGlow;\n" +
             " vec3 surfaceTint=vec3(surfaceDetail*0.62,surfaceDetail,surfaceDetail*0.70);\n" +
             " vec3 shaded=vColor+surfaceTint+softEmission;\n" +
+            " float barkMask=1.0-smoothstep(0.001,0.010,vGlow);\n" +
+            " float barkGrain=sin(vWorldPos.y*19.0+sin(vWorldPos.x*11.0+vWorldPos.z*8.0)*1.8);\n" +
+            " float barkGroove=1.0-smoothstep(0.12,0.42,abs(barkGrain));\n" +
+            " shaded*=1.0-barkGroove*barkMask*0.105;\n" +
             " float waterMask=smoothstep(0.5,0.8,vWater);\n" +
             " float waveA=sin(vWorldPos.x*2.4+vWorldPos.z*0.92+uTime*1.05);\n" +
             " float waveB=sin(vWorldPos.z*3.7-vWorldPos.x*1.18-uTime*0.78);\n" +
@@ -403,7 +408,7 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
                         + TREE_COUNT * 150
                         + FERN_COUNT * 42
                         + FLOWER_COUNT * 30
-                        + STREAM_SEGMENTS * 6
+                        + STREAM_SEGMENTS * STREAM_WATER_VERTICES_PER_SEGMENT
                         + STREAM_SEGMENTS * STREAM_BANK_VERTICES_PER_SEGMENT
                         + STREAM_RIPPLE_COUNT * 6;
         float[] vertices = new float[vertexCapacity * FLOATS_PER_VERTEX];
@@ -870,16 +875,44 @@ public final class NeonMapRenderer implements GLSurfaceView.Renderer {
             float ry0 = terrainHeight(rx0, rz0) + 0.045f;
             float ly1 = terrainHeight(lx1, lz1) + 0.045f;
             float ry1 = terrainHeight(rx1, rz1) + 0.045f;
-            cursor = appendTriangle(vertices, cursor,
-                    lx0, ly0, lz0, rx0, ry0, rz0, lx1, ly1, lz1,
+            float cx0 = centerX0;
+            float cz0 = z0;
+            float cx1 = centerX1;
+            float cz1 = z1;
+            float cy0 = terrainHeight(cx0, cz0) + 0.047f;
+            float cy1 = terrainHeight(cx1, cz1) + 0.047f;
+            float edgeR = 0.018f * waterShade;
+            float edgeG = 0.092f * waterShade;
+            float edgeB = 0.104f * waterShade;
+            float centerR = 0.028f * waterShade;
+            float centerG = 0.148f * waterShade;
+            float centerB = 0.166f * waterShade;
+
+            // Darker shallow margins and a slightly clearer central channel.
+            cursor = appendTriangleAdvanced(vertices, cursor,
+                    lx0, ly0, lz0, cx0, cy0, cz0, lx1, ly1, lz1,
                     0f, 1f, 0f,
-                    0.025f * waterShade, 0.135f * waterShade, 0.145f * waterShade,
-                    -1f, 0.095f);
-            cursor = appendTriangle(vertices, cursor,
-                    rx0, ry0, rz0, rx1, ry1, rz1, lx1, ly1, lz1,
+                    edgeR, edgeG, edgeB, -1f, 0.050f,
+                    centerR, centerG, centerB, -1f, 0.075f,
+                    edgeR, edgeG, edgeB, -1f, 0.050f);
+            cursor = appendTriangleAdvanced(vertices, cursor,
+                    cx0, cy0, cz0, cx1, cy1, cz1, lx1, ly1, lz1,
                     0f, 1f, 0f,
-                    0.030f * waterShade, 0.155f * waterShade, 0.165f * waterShade,
-                    -1f, 0.11f);
+                    centerR, centerG, centerB, -1f, 0.075f,
+                    centerR, centerG, centerB, -1f, 0.075f,
+                    edgeR, edgeG, edgeB, -1f, 0.050f);
+            cursor = appendTriangleAdvanced(vertices, cursor,
+                    cx0, cy0, cz0, rx0, ry0, rz0, cx1, cy1, cz1,
+                    0f, 1f, 0f,
+                    centerR, centerG, centerB, -1f, 0.075f,
+                    edgeR, edgeG, edgeB, -1f, 0.050f,
+                    centerR, centerG, centerB, -1f, 0.075f);
+            cursor = appendTriangleAdvanced(vertices, cursor,
+                    rx0, ry0, rz0, rx1, ry1, rz1, cx1, cy1, cz1,
+                    0f, 1f, 0f,
+                    edgeR, edgeG, edgeB, -1f, 0.050f,
+                    edgeR, edgeG, edgeB, -1f, 0.050f,
+                    centerR, centerG, centerB, -1f, 0.075f);
 
             // Subtle wet gravel bands connect the stream to the surrounding soil.
             float bankWidth = 0.22f + 0.05f * (float) Math.sin(segment * 0.37f);
