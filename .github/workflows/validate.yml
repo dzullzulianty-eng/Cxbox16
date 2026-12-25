@@ -42,6 +42,16 @@ jobs:
           test ! -f vite.config.js
           grep -q 'setEGLContextClientVersion(2)' app/src/main/java/com/rifthunter/survival/NeonMapView.java
           grep -q 'GLES20' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'MOSS_PATCH_COUNT = 130' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'TREE_COUNT = 32' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'FERN_COUNT = 72' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'FLOWER_COUNT = 160' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'STREAM_SEGMENTS = 108' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'STREAM_RIPPLE_COUNT = 32' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'private boolean isNearSceneryRange' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'private static float streamCenterX' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Scenery buffer size mismatch' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'float flowMask=step(0.5,-aWind)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'android:glEsVersion="0x00020000"' app/src/main/AndroidManifest.xml
           ! grep -R -n -E 'android\.webkit|WebView|MapWorkspaceView|PlaneGeometry|AircraftPlayer|nos-button' app/src/main/java app/src/main/AndroidManifest.xml app/build.gradle
 
