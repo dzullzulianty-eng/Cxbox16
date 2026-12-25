@@ -43,6 +43,15 @@ jobs:
           grep -q 'setEGLContextClientVersion(2)' app/src/main/java/com/rifthunter/survival/NeonMapView.java
           grep -q 'GLES20' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'MOSS_PATCH_COUNT = 130' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'FALLEN_LOG_COUNT = 26' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'LEAF_LITTER_COUNT = 420' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'TWIG_COUNT = 110' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'LOG_VERTICES_PER_OBJECT = 96' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'LEAF_VERTICES_PER_OBJECT = 9' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'TWIG_VERTICES_PER_OBJECT = 6' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Fallen logs rest naturally' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Small leaf litter breaks up' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -q 'Small broken twigs' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'appendTriangleAdvanced' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'TREE_COUNT \* 150' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'STREAM_SEGMENTS \* STREAM_BANK_VERTICES_PER_SEGMENT' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
