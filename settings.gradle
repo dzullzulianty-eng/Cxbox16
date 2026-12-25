@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RiftHunter"
+rootProject.name = "RiftHunterJava"
 include(":app")
