@@ -94,7 +94,7 @@ jobs:
           grep -Fq 'TREE_COUNT * TREE_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'ROCK_COUNT * ROCK_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -Fq 'FALLEN_LOG_COUNT * LOG_SHADOW_WEDGES * 3' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
-          grep -q 'float flowMask=step(0.5,-aWind)*(1.0-groundMask)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
+          grep -Fq 'float flowMask=step(0.5,-aWind)*(1.0-groundMask)' app/src/main/java/com/rifthunter/survival/NeonMapRenderer.java
           grep -q 'android:glEsVersion="0x00020000"' app/src/main/AndroidManifest.xml
           ! grep -R -n -E 'android\.webkit|WebView|MapWorkspaceView|PlaneGeometry|AircraftPlayer|nos-button' app/src/main/java app/src/main/AndroidManifest.xml app/build.gradle
 
