@@ -8,6 +8,7 @@ Give the NEON VERDANT meadow a more lived-in forest floor without increasing the
 - 420 small leaf-litter pieces with varied orientation, length, width, and muted olive, ochre, and brown-green palettes.
 - 110 thin broken twigs laid close to the terrain surface.
 - Fallen logs are registered in the scenery avoidance data so nearby grass clusters do not grow through the wood.
+- The procedural bark shader uses a narrow material marker shared by trunks, log bark, and twigs; ground, leaves, and cut-end faces are excluded.
 - Log placement rejects locations too close to existing scenery and the creek. A deterministic fallback keeps generation complete if a random placement attempt cannot find a clear location.
 
 ## Geometry reservation
