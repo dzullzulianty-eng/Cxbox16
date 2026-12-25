@@ -22,20 +22,16 @@ The RIFT HUNTER Android test build uses a native Android WebView shell with port
 - Touch-device pixel ratio is capped at 1.15.
 - Terrain fog and the reduced chunk radius limit work outside the visible play area.
 
-## Aircraft player asset
+## Black orb player
 
-The player is a detailed 2D image rendered as a textured plane lying flat on the 3D ground:
-- metallic white-and-blue body with layered wing panels;
-- glossy blue cockpit and bright engine exhaust;
-- transparent WebP image stored locally at `public/assets/plane-player.webp`;
-- 128 × 158 source pixels, loaded through Three.js `TextureLoader`;
-- smooth directional rotation follows joystick or keyboard movement;
-- alpha threshold is deliberately kept at the tested 0.035 setting so the aircraft body and anti-aliased edges remain visible;
-- velocity interpolation provides smooth acceleration and braking;
-- hold the NOS BOOST control (or Shift on desktop) for 1.85× thrust with longer animated blue engine trails;
-- a small translucent contact shadow and subtle idle hover keep the aircraft readable.
+The player is a single plain black sphere:
+- one `SphereGeometry` mesh with a near-black material;
+- no 2D aircraft image, texture dependency, direction sprite, or exhaust mesh;
+- one small translucent ground contact disc for readability;
+- smooth joystick/keyboard movement with exponential acceleration and braking;
+- no NOS button, boost multiplier, Shift boost, or engine-trail effects.
 
-The image is bundled locally by Vite and does not require a CDN, runtime download, skeletal rig, or extra 3D model. The player uses one aircraft mesh and one inexpensive contact-shadow mesh and three low-poly transparent exhaust planes to keep mobile rendering light.
+The player and its materials are generated locally by Three.js and do not require extra assets or runtime downloads.
 
 ## Build locally
 
