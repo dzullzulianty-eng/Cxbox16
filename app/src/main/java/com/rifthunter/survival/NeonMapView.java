@@ -3,6 +3,7 @@ package com.rifthunter.survival;
 import android.content.Context;
 import android.opengl.GLSurfaceView;
 import android.view.MotionEvent;
+import android.widget.Toast;
 
 /**
  * Touch-enabled native OpenGL ES map viewer.
@@ -18,8 +19,15 @@ public final class NeonMapView extends GLSurfaceView {
     public NeonMapView(Context context) {
         super(context);
         setEGLContextClientVersion(2);
-        setPreserveEGLContextOnPause(true);
+        setEGLConfigChooser(8, 8, 8, 8, 16, 0);
+        // Recreate the GL context after resume instead of reusing stale OEM driver state.
+        setPreserveEGLContextOnPause(false);
         renderer = new NeonMapRenderer();
+        renderer.setFailureListener(message -> post(() -> {
+            setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+            Toast.makeText(getContext(), "RIFT HUNTER: " + message,
+                    Toast.LENGTH_LONG).show();
+        }));
         setRenderer(renderer);
         setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
         setFocusable(true);
