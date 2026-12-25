@@ -10,7 +10,7 @@ RIFT HUNTER is a native Android Java environment prototype rendered with OpenGL 
 - Muted forest-green grass bases, varied middle/tip shades, and restrained emission.
 - Broad gust plus fine leaf flutter calculated in the vertex shader.
 - 96 irregular low-poly stones with one small moss fleck on each upper facet, 190 broad-leaf shrub clusters, and 130 ground-moss patches.
-- 32 layered conifers with tapered eight-sided trunks, subtle branch forks, irregular ten-sided canopy tiers, and fine procedural bark grooves.
+- 32 layered conifers with tapered eight-sided trunks, subtle branch forks, irregular ten-sided canopy tiers, with varied foliage facets and restrained bark shading.
 - 72 fern clusters with seven tapered fronds each.
 - 160 small flowers with restrained cyan, pale-lime, and warm pollen accents.
 - 26 fallen logs with eight-sided bark geometry and visible cut ends.
@@ -40,9 +40,9 @@ A calm night meadow with natural dark greens, varied foliage, muted stones, and 
 - Wind and water motion are shader-driven; CPU vertex arrays are not rebuilt every frame.
 - Vegetation placement metadata avoids overlap with major scenery, fallen logs, and the creek corridor.
 - Fallen logs, leaf litter, twigs, root flares, and contact shadows share the same scenery buffer; exact vertex reservations are checked at runtime.
-- Procedural bark grooves are restricted to the tagged wood material so the pattern does not stripe the ground or foliage.
+- Terrain shader uses matched mediump varying precision across GLES2 stages and a reduced fragment instruction budget for broader mobile-driver compatibility.
 - Grass and scenery generators verify exact vertex counts against reserved buffer capacity before upload.
-- Initialization failures are caught on the GL thread, logged, and surfaced as a Toast instead of allowing an uncaught renderer exception to close the app.
+- Shader compile/link failures identify the terrain or spore program and vertex/fragment stage, include the driver's diagnostic log, and are caught on the GL thread. The compact terrain fragment shader keeps soil grain, water ripples, and distance fog while reducing driver instruction pressure.
 - EGL config is explicitly selected for RGBA8888 with a 16-bit depth buffer; the context is recreated after resume to avoid stale vendor-driver state.
 - No external runtime assets or network requests.
 
