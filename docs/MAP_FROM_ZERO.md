@@ -1,46 +1,57 @@
-# NEON VERDANT — Map Design From Zero
+# NEON VERDANT — Map Environment Plan
 
 ## Visual identity
 
-A calm futuristic meadow at night. The environment is mostly natural dark green with selective bioluminescent accents. Neon is used as an accent, not as a dominant saturated fill.
+A calm futuristic meadow at night. Most of the image remains natural dark green, with selective bioluminescent accents.
 
-## First prototype
+## Current environment
 
-- A small 84 × 84 world-space meadow.
-- Smooth, gently undulating terrain.
-- Tapered grass blades in clusters with variation in height and angle.
-- Muted neon green tips.
-- Subtle wind animation.
-- Thin distance fog.
-- Sparse floating spores.
-- Perspective camera with touch orbit and pinch zoom.
+- Gently undulating terrain.
+- Fine procedural ground grain.
+- Dense but low-contrast green grass with selected glowing tips.
+- 96 faceted natural stones.
+- 190 broad-leaf shrub clusters.
+- 130 subtle moss patches.
+- Sparse floating green spores.
+- Light distance fog and soft nighttime lighting.
 
 ## Color direction
 
 | Element | Target color direction |
 |---|---|
-| Ground | deep moss green |
-| Grass base | forest green |
-| Grass tips | soft leaf green |
-| Glow | muted lime, low intensity |
-| Atmosphere | dark green / muted teal |
-| Particles | sparse green-cyan |
+| Ground | Deep moss green |
+| Grass base | Forest green |
+| Grass tips | Soft leaf green |
+| Rocks | Muted gray-green |
+| Moss | Dark olive green |
+| Glow | Muted lime, low intensity |
+| Atmosphere | Dark green / muted teal |
+| Particles | Sparse green-cyan |
 
-Avoid pure #00FF00, full-screen bloom, bright white lights, or dense particles.
+Avoid pure #00FF00, full-screen bloom, hard white highlights, and dense particles.
 
-## Layering plan
+## Environment layering
 
 1. Terrain base mesh.
-2. Grass cluster geometry.
-3. Low vegetation and rocks.
-4. Tree and landmark silhouettes.
-5. Water / wet ground accents.
-6. Local light sources.
-7. Gameplay entities, separately from environment.
+2. Procedural ground grain.
+3. Grass cluster buffer.
+4. Moss patches, rocks, and low shrubs in a batched scenery buffer.
+5. Floating atmospheric particles.
+6. Future optional water and wet surfaces.
+7. Gameplay entities, separately from the environment.
+
+## Performance architecture
+
+- One ground draw call.
+- One scenery draw call.
+- One grass draw call.
+- One particle draw call.
+- Wind runs in the vertex shader.
+- No CPU-side geometry rebuilds during normal frame updates.
 
 ## Current exclusions
 
-No player, character, slime, enemy, combat, spawn zone, or old procedural objects are included in the current prototype.
+No player, character, slime, enemy, combat, spawn zone, or old map objects are included.
 
 ## Technical architecture
 
